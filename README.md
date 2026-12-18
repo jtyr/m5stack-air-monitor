@@ -57,7 +57,8 @@ Requires [PlatformIO](https://platformio.org) and optionally
 ```bash
 task setup        # install the Git hooks
 task build        # compile
-task flash        # flash over USB and open the serial log
+task upload       # flash over USB
+task upload:log   # flash over USB and open the serial log
 task upload:ota   # upload over WiFi
 task sim          # render all screens into screenshots/
 task lint         # run the pre-commit checks

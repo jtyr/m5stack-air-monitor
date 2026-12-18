@@ -30,6 +30,12 @@ tasks:
     cmds:
       - pio run --environment {{.ENV}} --target upload --upload-port {{.PORT}}
 
+  upload:log:
+    desc: Flash the firmware over USB and open the serial log
+    cmds:
+      - task: upload
+      - task: monitor
+
   upload:ota:
     desc: Upload the firmware over WiFi (needs secrets.ini)
     cmds:
@@ -39,12 +45,6 @@ tasks:
     desc: Open the serial log
     cmds:
       - pio device monitor --baud 115200 --port {{.PORT}} --filter esp32_exception_decoder
-
-  flash:
-    desc: Flash over USB and open the serial log
-    cmds:
-      - task: upload
-      - task: monitor
 
   sim:
     desc: Render all screens with sample data into PNG files (needs SDL2)
