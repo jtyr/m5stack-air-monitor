@@ -38,7 +38,7 @@
   main { max-width: 1180px; margin: 0 auto; padding: 16px; }
   header {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: 12px;
     margin-bottom: 14px;
@@ -111,7 +111,57 @@
   }
   .metric .unit { font-size: 14px; font-weight: 500; color: var(--muted); margin-left: 3px; }
   .metric .level { font-size: 13px; color: var(--c, var(--muted)); min-height: 18px; }
-  .metric svg { display: block; width: 100%; height: 44px; margin-top: 6px; }
+  .metric svg { display: block; width: 100%; height: 44px; margin-top: 8px; }
+  .scale { position: relative; margin: 8px 0 14px; }
+  .scale .seg { display: flex; gap: 2px; height: 6px; }
+  .scale .seg i { flex: 1; border-radius: 2px; opacity: .35; }
+  .scale .seg i.on { opacity: 1; }
+  .scale .mark {
+    position: absolute;
+    top: -3px;
+    width: 3px;
+    height: 12px;
+    margin-left: -1.5px;
+    border-radius: 2px;
+    background: var(--text);
+    box-shadow: 0 0 0 2px var(--tile);
+  }
+  .scale .ticks { position: relative; height: 12px; font-size: 10px; color: var(--muted); }
+  .scale .ticks span { position: absolute; top: 2px; transform: translateX(-50%); }
+  .icon {
+    background: none;
+    border: 0;
+    color: var(--muted);
+    padding: 4px;
+    width: 34px;
+    height: 34px;
+  }
+  .icon:hover { background: var(--line); color: var(--text); }
+  .icon svg { width: 22px; height: 22px; display: block; margin: auto; }
+  .right { display: flex; align-items: center; gap: 10px; }
+  dialog {
+    width: min(560px, 100vw - 24px);
+    max-height: calc(100vh - 24px);
+    padding: 0;
+    background: var(--tile);
+    color: var(--text);
+    border: 1px solid var(--grid);
+    border-radius: 16px;
+  }
+  dialog > div { padding: 16px 18px; }
+  dialog::backdrop { background: rgba(0, 0, 0, .7); }
+  dialog header { margin-bottom: 8px; align-items: center; }
+  @media (max-width: 480px) {
+    dialog {
+      width: 100vw;
+      max-width: 100vw;
+      height: 100vh;
+      max-height: 100vh;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+    }
+  }
   .metric .range {
     display: flex;
     justify-content: space-between;
@@ -141,7 +191,6 @@
   }
   th:first-child { text-align: left; }
   td + td { text-align: right; padding-left: 12px; }
-  .settings { margin-top: 12px; }
   .settings td { padding: 4px 0; }
   .settings td:first-child { white-space: normal; }
   .settings td + td { text-align: right; }
@@ -179,7 +228,15 @@
 <main>
   <header>
     <h1 id="host">Air Monitor</h1>
-    <span class="status" id="status"><span class="dot"></span>connecting…</span>
+    <div class="right">
+      <span class="status" id="status"><span class="dot"></span>connecting…</span>
+      <button class="icon" id="openSettings" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>
+        </svg>
+      </button>
+    </div>
   </header>
 
   <section class="card hero" id="hero">
@@ -218,16 +275,26 @@
     </div>
   </section>
 
-  <section class="card settings">
-    <h2>Settings</h2>
-    <div class="message" id="message"></div>
-    <table id="settings"></table>
-  </section>
 
   <footer>
     <span id="version"></span> · <a href="/metrics">Prometheus metrics</a>
   </footer>
 </main>
+
+<dialog id="settingsDialog" class="settings" aria-labelledby="settingsTitle">
+<div>
+  <header>
+    <h1 id="settingsTitle">Settings</h1>
+    <button class="icon" id="closeSettings" aria-label="Close" title="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M6 6l12 12M18 6L6 18"/>
+      </svg>
+    </button>
+  </header>
+  <div class="message" id="message"></div>
+  <table id="settings"></table>
+</div>
+</dialog>
 
 <script>
   const ORDER = ["co2", "pm25", "iaq", "temp", "hum", "pressure"];
@@ -240,7 +307,7 @@
   const color = l => `var(--l${l || 0})`;
   const dim = l => `var(--d${l || 0})`;
   const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
-  let history = null;
+  let hist = null;
   let lastOk = 0;
 
   function fmt(v, d = 0) {
@@ -261,8 +328,34 @@
       .join("");
   }
 
-  function sparkline(id) {
-    const h = history && history.metrics[id];
+  // Equal-width segments per level band, like the scale on the device.
+  function position(bands, v) {
+    const n = bands.length;
+    for (let i = 0; i < n; i++) {
+      let [lo, hi] = bands[i];
+      if (lo === null) lo = hi - (bands[1][1] - bands[1][0]);
+      if (hi === null) hi = lo + (bands[n - 2][1] - bands[n - 2][0]);
+      if (v < hi || i === n - 1) {
+        const f = Math.min(Math.max((v - lo) / (hi - lo), 0), 1);
+        return (100 * (i + f)) / n;
+      }
+    }
+    return 0;
+  }
+
+  function scale(m) {
+    if (!m.bands.length) return "";
+    const n = m.bands.length;
+    const segs = m.bands.map(([, , l]) =>
+      `<i class="${l === m.level ? "on" : ""}" style="background:${color(l)}"></i>`).join("");
+    const ticks = m.bands.slice(1).map(([lo], i) =>
+      `<span style="left:${(100 * (i + 1)) / n}%">${lo}</span>`).join("");
+    const mark = m.value === null ? "" : `<b class="mark" style="left:${position(m.bands, m.value)}%"></b>`;
+    return `<div class="scale"><div class="seg">${segs}</div>${mark}<div class="ticks">${ticks}</div></div>`;
+  }
+
+  function sparkline(id, bandList) {
+    const h = hist && hist.metrics[id];
     if (!h) return "";
     const vals = h.values;
     const nums = vals.filter(v => v !== null);
@@ -275,7 +368,7 @@
     const x = i => (W * (i + n - vals.length)) / (n - 1);
     const y = v => H - ((v - lo) / (hi - lo)) * H;
     let bands = "";
-    for (const [blo, bhi, l] of h.bands) {
+    for (const [blo, bhi, l] of bandList) {
       const top = y(Math.min(bhi === null ? hi : bhi, hi));
       const bot = y(Math.max(blo === null ? lo : blo, lo));
       if (bot > top) bands += `<rect x="0" y="${top}" width="${W}" height="${bot - top}" fill="${dim(l)}"/>`;
@@ -288,7 +381,7 @@
     });
     const d = id === "temp" ? 1 : 0;
     return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${bands}` +
-      `<path d="${path}" fill="none" stroke="${h.bands.length ? "var(--text)" : "var(--blue)"}" ` +
+      `<path d="${path}" fill="none" stroke="${bandList.length ? "var(--text)" : "var(--blue)"}" ` +
       `stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>` +
       `<div class="range"><span>24 h</span><span>${fmt(Math.min(...nums), d)} – ${fmt(Math.max(...nums), d)}</span></div>`;
   }
@@ -317,7 +410,7 @@
       return `<div class="card metric"${c ? ` style="--c:${c}"` : ""}>` +
         `<div class="name">${esc(m.name)}</div>` +
         `<div class="value">${fmt(m.value, d)}<span class="unit">${esc(m.unit)}</span></div>` +
-        `<div class="level">${level}</div>${sparkline(id)}</div>`;
+        `<div class="level">${level}</div>${scale(m)}${sparkline(id, m.bands)}</div>`;
     }).join("");
 
     rows($("pm"), [
@@ -381,7 +474,7 @@
   async function pollHistory() {
     try {
       const r = await fetch("/api/history", { cache: "no-store" });
-      if (r.ok) history = await r.json();
+      if (r.ok) hist = await r.json();
     } catch (e) {}
   }
 
@@ -430,13 +523,28 @@
     }
   });
 
-  settings();
+  const dialog = $("settingsDialog");
+
+  function openSettings() {
+    settings();
+    if (!dialog.open) dialog.showModal();
+  }
+
+  $("openSettings").addEventListener("click", () => (location.hash = "settings"));
+  $("closeSettings").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", e => e.target === dialog && dialog.close());
+  dialog.addEventListener("close", () => {
+    if (location.hash) history.replaceState(null, "", location.pathname);
+  });
+  window.addEventListener("hashchange", () => location.hash === "#settings" ? openSettings() : dialog.close());
+  if (location.hash === "#settings") openSettings();
+
   pollHistory().then(poll);
   setInterval(poll, 5000);
   setInterval(pollHistory, 60000);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) {
-      settings();
+      if (dialog.open) settings();
       pollHistory().then(poll);
     }
   });

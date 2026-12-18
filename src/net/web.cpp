@@ -94,6 +94,22 @@ class Json {
   bool first_ = true;
 };
 
+// Level bands as [low, high, level]; open ends are null.
+static void writeBands(Json& j, Metric m) {
+  j.key("bands");
+  j.begin('[');
+  const Band* bands;
+  int nb = bandsFor(m, &bands);
+  for (int b = 0; b < nb; b++) {
+    j.begin('[');
+    j.num(bands[b].lo, 1);
+    j.num(bands[b].hi, 1);
+    j.num((float)bands[b].level, 0);
+    j.end(']');
+  }
+  j.end(']');
+}
+
 static float ageSeconds(uint32_t now, uint32_t ms) {
   return ms ? (now - ms) / 1000.0f : NAN;
 }
@@ -131,6 +147,7 @@ static void handleState() {
     j.field("unit", metricUnit(m));
     j.field("value", v, m == Metric::Temp ? 1 : 0);
     j.field("level", (float)levelFor(m, v), 0);
+    writeBands(j, m);
     j.end('}');
   }
   j.end('}');
@@ -198,7 +215,7 @@ static void handleState() {
   server->send(200, "application/json", j.str());
 }
 
-// 24 h history as 10-minute averages, with the level bands of each metric.
+// 24 h history as 10-minute averages.
 static void handleHistory() {
   constexpr int STEP = 10;
   const History& h = g_history;
@@ -225,18 +242,6 @@ static void handleHistory() {
       }
       if (start + STEP <= 0) continue;
       j.num(cnt ? sum / cnt : NAN, m == Metric::Temp ? 2 : 1);
-    }
-    j.end(']');
-    j.key("bands");
-    j.begin('[');
-    const Band* bands;
-    int nb = bandsFor(m, &bands);
-    for (int b = 0; b < nb; b++) {
-      j.begin('[');
-      j.num(bands[b].lo, 1);
-      j.num(bands[b].hi, 1);
-      j.num((float)bands[b].level, 0);
-      j.end(']');
     }
     j.end(']');
     j.end('}');
