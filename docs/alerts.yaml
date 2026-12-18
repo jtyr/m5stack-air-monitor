@@ -1,0 +1,52 @@
+# Prometheus alerting rules for the air monitor (Mimir/Prometheus ruler format).
+groups:
+  - name: air-monitor
+    rules:
+      - alert: AirMonitorDown
+        expr: up{job=~".*air_monitor.*"} == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Air monitor cannot be scraped
+          description: "{{ $labels.instance }} has not answered for 5 minutes."
+
+      - alert: AirMonitorSensorDown
+        expr: airmon_sensor_up == 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Air monitor sensor {{ $labels.sensor }} delivers no data
+
+      - alert: AirMonitorCo2High
+        expr: airmon_co2_ppm >= 1500
+        for: 15m
+        labels:
+          severity: info
+        annotations:
+          summary: CO2 is {{ $value | printf "%.0f" }} ppm
+          description: Open a window.
+
+      - alert: AirMonitorPm25High
+        expr: airmon_pm_ug_m3{size="2.5",standard="atm"} > 35
+        for: 15m
+        labels:
+          severity: info
+        annotations:
+          summary: PM2.5 is {{ $value | printf "%.0f" }} µg/m³
+
+      - alert: AirMonitorHumidityLow
+        expr: airmon_humidity_percent{sensor="scd41"} < 30
+        for: 2h
+        labels:
+          severity: info
+        annotations:
+          summary: Air is dry ({{ $value | printf "%.0f" }} %)
+
+      - alert: AirMonitorRebooted
+        expr: resets(airmon_uptime_seconds[1h]) > 2
+        labels:
+          severity: warning
+        annotations:
+          summary: Air monitor restarted more than twice in an hour

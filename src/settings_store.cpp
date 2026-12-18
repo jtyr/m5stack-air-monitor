@@ -1,0 +1,39 @@
+// NVS persistence of the settings (device only).
+#ifdef ARDUINO
+
+#include <Preferences.h>
+
+#include "settings.h"
+
+static const char* NS = "settings";
+
+void settingsLoad(Settings& s) {
+  Preferences p;
+  if (!p.begin(NS, false)) return;  // read-write, so a missing namespace is no error
+  Settings d;
+  s.brightness = p.getUChar("bright", d.brightness);
+  s.nightDim = p.getUChar("night", d.nightDim);
+  s.autoCycle = p.getUChar("cycle", d.autoCycle);
+  s.tempOffsetTenths = p.getChar("toff", d.tempOffsetTenths);
+  s.co2Asc = p.getBool("asc", d.co2Asc);
+  s.pmMode = p.getUChar("pmmode", d.pmMode);
+  s.co2Alert = p.getUChar("alert", d.co2Alert);
+  p.end();
+  if (s.brightness < 10 || s.brightness > 100) s.brightness = d.brightness;
+  if (s.tempOffsetTenths < -50 || s.tempOffsetTenths > 50) s.tempOffsetTenths = 0;
+}
+
+void settingsSave(const Settings& s) {
+  Preferences p;
+  if (!p.begin(NS, false)) return;
+  p.putUChar("bright", s.brightness);
+  p.putUChar("night", s.nightDim);
+  p.putUChar("cycle", s.autoCycle);
+  p.putChar("toff", s.tempOffsetTenths);
+  p.putBool("asc", s.co2Asc);
+  p.putUChar("pmmode", s.pmMode);
+  p.putUChar("alert", s.co2Alert);
+  p.end();
+}
+
+#endif

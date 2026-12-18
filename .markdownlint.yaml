@@ -1,0 +1,7 @@
+# Lines are wrapped at 80 characters, but tables and links may be longer
+MD013:
+  line_length: 80
+  tables: false
+  code_blocks: false
+# Table column style
+MD060: false

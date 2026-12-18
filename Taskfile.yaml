@@ -1,0 +1,64 @@
+version: "3"
+
+vars:
+  ENV: core-basic
+  PORT: /dev/ttyACM0
+
+tasks:
+  default:
+    desc: List the tasks
+    silent: true
+    cmd: task --list
+
+  setup:
+    desc: Install the Git hooks (pre-commit checks and commit message check)
+    cmd: pre-commit install --install-hooks
+
+  version:
+    desc: Show the version the next release would get
+    cmd: scripts/next-version.sh
+
+  build:
+    desc: Compile the firmware
+    cmd: pio run -e {{.ENV}}
+
+  upload:
+    desc: Flash the firmware over USB
+    cmd: pio run -e {{.ENV}} -t upload --upload-port {{.PORT}}
+
+  ota:
+    desc: Upload the firmware over WiFi (needs secrets.ini)
+    cmd: pio run -e ota -t upload
+
+  monitor:
+    desc: Open the serial log
+    cmd: pio device monitor -b 115200 -p {{.PORT}} -f esp32_exception_decoder
+
+  flash:
+    desc: Flash over USB and open the serial log
+    cmds:
+      - task: upload
+      - task: monitor
+
+  sim:
+    desc: Render all screens with sample data into PNG files (needs SDL2)
+    vars:
+      OUT: '{{.OUT | default "screenshots"}}'
+    cmds:
+      - pio run -e sim
+      - mkdir -p {{.OUT}}
+      - .pio/build/sim/program {{.OUT}}
+
+  metrics:
+    desc: Fetch the Prometheus metrics from the device
+    vars:
+      HOST: '{{.HOST | default "air-monitor.local"}}'
+    cmd: curl -fsS http://{{.HOST}}/metrics
+
+  lint:
+    desc: Run the pre-commit checks on all files
+    cmd: pre-commit run --all-files
+
+  clean:
+    desc: Remove build output
+    cmd: pio run -t clean
