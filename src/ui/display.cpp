@@ -19,6 +19,8 @@ static uint32_t lastDraw = 0;
 static uint32_t lastInput = 0;
 static uint32_t lastCycle = 0;
 static uint8_t appliedBrightness = 0;
+static bool asleep = false;
+static uint32_t swallowUntil = 0;  // buttons are ignored until then after a wake-up
 
 static constexpr uint32_t WAKE_MS = 30000;         // full brightness after a press at night
 static constexpr uint32_t CYCLE_PAUSE_MS = 60000;  // no auto-cycle right after a press
@@ -77,8 +79,47 @@ void otaProgress(int pct) {
 
 void requestRedraw() { dirty = true; }
 
+void wake() {
+  lastInput = millis();
+  lastCycle = lastInput;
+  if (!asleep) return;
+  asleep = false;
+  M5.Display.wakeup();
+  appliedBrightness = 0;  // force applyBrightness() to set it again
+  applyBrightness();
+  dirty = true;
+}
+
+static void sleep() {
+  asleep = true;
+  M5.Display.sleep();
+}
+
+static bool anyButtonPressed() {
+  return M5.BtnA.isPressed() || M5.BtnB.isPressed() || M5.BtnC.isPressed();
+}
+
 void loop(uint32_t now) {
   M5.update();
+
+  // A press on a dark screen only wakes it up.
+  // Its click and hold events come after the release, so keep ignoring the
+  // buttons for a moment after that.
+  if (asleep && anyButtonPressed()) {
+    wake();
+    swallowUntil = now + 500;
+  }
+  if (swallowUntil) {
+    if (anyButtonPressed()) swallowUntil = now + 500;
+    if ((int32_t)(now - swallowUntil) < 0) return;
+    swallowUntil = 0;
+  }
+
+  uint16_t timeout = g_settings.screenOffSeconds();
+  bool keepOn = g_state.portalActive || g_state.otaActive;
+  if (keepOn && asleep) wake();
+  if (!asleep && timeout && !keepOn && now - lastInput >= timeout * 1000UL) sleep();
+  if (asleep) return;
   ui::Button pressed;
   bool any = true;
   if (M5.BtnA.wasPressed()) {

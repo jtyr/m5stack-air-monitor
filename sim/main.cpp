@@ -154,7 +154,7 @@ int main(int argc, char** argv) {
   for (auto& s : shots) {
     ui::g_view.page = s.page;
     if (s.page == ui::Page::Settings) {
-      ui::g_view.sel = 3;
+      ui::g_view.sel = 4;
       ui::g_view.editing = true;
     }
     ui::render(c, g_now);

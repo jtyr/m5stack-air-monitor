@@ -13,6 +13,7 @@ void settingsLoad(Settings& s) {
   Settings d;
   s.brightness = p.getUChar("bright", d.brightness);
   s.nightDim = p.getUChar("night", d.nightDim);
+  s.screenOff = p.getUChar("scroff", d.screenOff);
   s.autoCycle = p.getUChar("cycle", d.autoCycle);
   s.tempOffsetTenths = p.getChar("toff", d.tempOffsetTenths);
   s.co2Asc = p.getBool("asc", d.co2Asc);
@@ -28,6 +29,7 @@ void settingsSave(const Settings& s) {
   if (!p.begin(NS, false)) return;
   p.putUChar("bright", s.brightness);
   p.putUChar("night", s.nightDim);
+  p.putUChar("scroff", s.screenOff);
   p.putUChar("cycle", s.autoCycle);
   p.putChar("toff", s.tempOffsetTenths);
   p.putBool("asc", s.co2Asc);

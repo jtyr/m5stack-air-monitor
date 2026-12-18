@@ -10,6 +10,8 @@ void splash(const char* msg);
 // Buttons, backlight and redraws.
 void loop(uint32_t now);
 void requestRedraw();
+// Turns the screen back on and restarts the screen-off timeout.
+void wake();
 void applyBrightness();
 void otaProgress(int pct);
 // True during the night window (used to keep alerts quiet).

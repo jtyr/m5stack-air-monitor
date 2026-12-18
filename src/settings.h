@@ -7,6 +7,7 @@
 struct Settings {
   uint8_t brightness = 60;       // percent, 10..100
   uint8_t nightDim = 1;          // index into the night windows, 0 = off
+  uint8_t screenOff = 2;         // index into the screen timeouts, 0 = never
   uint8_t autoCycle = 0;         // index into the auto-cycle periods, 0 = off
   int8_t tempOffsetTenths = 0;   // added to the SCD41 temperature, -50..50
   bool co2Asc = true;            // SCD41 automatic self-calibration
@@ -16,6 +17,8 @@ struct Settings {
   float tempOffset() const { return tempOffsetTenths / 10.0f; }
   // Night window in hours, or false when night dimming is off.
   bool nightWindow(uint8_t& startHour, uint8_t& endHour) const;
+  // Seconds without a button press before the screen turns off, 0 = never.
+  uint16_t screenOffSeconds() const;
   // Seconds between screens, 0 = off.
   uint16_t autoCycleSeconds() const;
   // ppm, 0 = off.
@@ -28,6 +31,7 @@ extern Settings g_settings;
 enum class SettingItem : uint8_t {
   Brightness,
   NightDim,
+  ScreenOff,
   AutoCycle,
   TempOffset,
   Co2Asc,

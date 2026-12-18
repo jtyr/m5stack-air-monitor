@@ -83,6 +83,7 @@ static void co2Alert(uint32_t now) {
   } else if (armed && co2 > limit) {
     armed = false;
     if (!display::isNight()) {
+      display::wake();
       beeps = 3;
       nextBeep = now;
     }

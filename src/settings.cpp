@@ -10,6 +10,9 @@ struct NightWindow {
 static const NightWindow kNight[] = {{0, 0}, {22, 7}, {23, 7}, {21, 6}, {22, 6}, {0, 6}};
 static constexpr uint8_t kNightCount = sizeof(kNight) / sizeof(kNight[0]);
 
+static const uint16_t kScreenOff[] = {0, 60, 300, 900, 1800, 3600};
+static constexpr uint8_t kScreenOffCount = sizeof(kScreenOff) / sizeof(kScreenOff[0]);
+
 static const uint16_t kCycle[] = {0, 10, 30, 60};
 static constexpr uint8_t kCycleCount = sizeof(kCycle) / sizeof(kCycle[0]);
 
@@ -21,6 +24,10 @@ bool Settings::nightWindow(uint8_t& startHour, uint8_t& endHour) const {
   startHour = kNight[nightDim].start;
   endHour = kNight[nightDim].end;
   return true;
+}
+
+uint16_t Settings::screenOffSeconds() const {
+  return screenOff < kScreenOffCount ? kScreenOff[screenOff] : 0;
 }
 
 uint16_t Settings::autoCycleSeconds() const {
@@ -35,6 +42,7 @@ const char* settingLabel(SettingItem item) {
   switch (item) {
     case SettingItem::Brightness: return "Brightness";
     case SettingItem::NightDim: return "Night dimming";
+    case SettingItem::ScreenOff: return "Screen off after";
     case SettingItem::AutoCycle: return "Auto-cycle screens";
     case SettingItem::TempOffset: return "Temperature offset";
     case SettingItem::Co2Asc: return "CO₂ self-calibration";
@@ -63,6 +71,13 @@ void settingValue(const Settings& s, SettingItem item, char* buf, size_t len) {
         snprintf(buf, len, "%02u:00–%02u:00", a, b);
       } else {
         snprintf(buf, len, "Off");
+      }
+      break;
+    case SettingItem::ScreenOff:
+      if (s.screenOffSeconds()) {
+        snprintf(buf, len, "%u min", s.screenOffSeconds() / 60);
+      } else {
+        snprintf(buf, len, "Never");
       }
       break;
     case SettingItem::AutoCycle:
@@ -112,6 +127,7 @@ bool settingAdjust(Settings& s, SettingItem item, int dir) {
   switch (item) {
     case SettingItem::Brightness: return step(s.brightness, dir, 10, 100, 10, false);
     case SettingItem::NightDim: return step(s.nightDim, dir, 0, kNightCount - 1, 1, true);
+    case SettingItem::ScreenOff: return step(s.screenOff, dir, 0, kScreenOffCount - 1, 1, true);
     case SettingItem::AutoCycle: return step(s.autoCycle, dir, 0, kCycleCount - 1, 1, true);
     case SettingItem::TempOffset: return step(s.tempOffsetTenths, dir, -50, 50, 1, false);
     case SettingItem::Co2Asc: s.co2Asc = !s.co2Asc; return true;
