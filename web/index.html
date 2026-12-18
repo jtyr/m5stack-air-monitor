@@ -227,7 +227,7 @@
 <body>
 <main>
   <header>
-    <h1 id="host">Air Monitor</h1>
+    <h1>Air Monitor</h1>
     <div class="right">
       <span class="status" id="status"><span class="dot"></span>connecting…</span>
       <button class="icon" id="openSettings" aria-label="Settings" title="Settings">
@@ -390,7 +390,6 @@
 
   function render(s) {
     document.title = `${s.overall.word} · Air Monitor`;
-    $("host").textContent = s.host || "Air Monitor";
     const hero = $("hero");
     hero.style.background = dim(s.overall.level);
     hero.style.color = color(s.overall.level);
