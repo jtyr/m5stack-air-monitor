@@ -54,15 +54,6 @@ repos:
       - id: check-taskfile
         name: Validate Taskfile
 
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.8
-    hooks:
-      - id: ruff-check
-        name: Lint Python code
-
-      - id: ruff-format
-        name: Format Python code
-
   - repo: https://github.com/compilerla/conventional-pre-commit
     rev: v4.5.0
     hooks:

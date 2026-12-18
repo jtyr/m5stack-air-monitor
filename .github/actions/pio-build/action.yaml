@@ -5,6 +5,10 @@ inputs:
   env:
     description: PlatformIO environment to build.
     required: true
+  version:
+    description: Firmware version embedded into the build.
+    required: false
+    default: dev
 
 runs:
   using: composite
@@ -35,4 +39,5 @@ runs:
       shell: bash
       env:
         PIO_ENV: ${{ inputs.env }}
+        PLATFORMIO_BUILD_FLAGS: -DFW_VERSION=\"${{ inputs.version }}\"
       run: pio run --environment "$PIO_ENV"

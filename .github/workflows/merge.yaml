@@ -27,14 +27,11 @@ jobs:
           default_bump: false
           tag_prefix: ""
 
-      # The build embeds the version from the tag in the local clone.
-      - name: Fetch tags
-        run: git fetch --tags
-
       - name: Build firmware
         uses: ./.github/actions/pio-build
         with:
           env: core-basic
+          version: ${{ steps.tag.outputs.new_tag || 'dev' }}
 
       - name: Collect binaries
         run: mkdir dist && cp .pio/build/core-basic/{firmware.bin,firmware.elf,partitions.bin,bootloader.bin} dist/

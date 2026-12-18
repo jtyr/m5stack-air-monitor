@@ -5,8 +5,10 @@ dotenv:
 
 vars:
   ENV: core-basic
-  PORT: '{{.PORT | default "/dev/ttyACM0"}}'
-  HOST: '{{.HOST | default "air-monitor.local"}}'
+  VERSION:
+    sh: git describe --tags --always --dirty
+  PORT: '{{ .PORT | default "/dev/ttyACM0" }}'
+  HOST: '{{ .HOST | default "air-monitor.local" }}'
 
 tasks:
   default:
@@ -22,13 +24,17 @@ tasks:
 
   build:
     desc: Compile the firmware
+    env:
+      PLATFORMIO_BUILD_FLAGS: -DFW_VERSION=\"{{ .VERSION }}\"
     cmds:
-      - pio run --environment {{.ENV}}
+      - pio run --environment {{ .ENV }}
 
   upload:
     desc: Flash the firmware over USB
+    env:
+      PLATFORMIO_BUILD_FLAGS: -DFW_VERSION=\"{{ .VERSION }}\"
     cmds:
-      - pio run --environment {{.ENV}} --target upload --upload-port {{.PORT}}
+      - pio run --environment {{ .ENV }} --target upload --upload-port {{ .PORT }}
 
   upload:log:
     desc: Flash the firmware over USB and open the serial log
@@ -38,27 +44,29 @@ tasks:
 
   upload:ota:
     desc: Upload the firmware over WiFi (needs secrets.ini)
+    env:
+      PLATFORMIO_BUILD_FLAGS: -DFW_VERSION=\"{{ .VERSION }}\"
     cmds:
       - pio run --environment ota --target upload
 
   monitor:
     desc: Open the serial log
     cmds:
-      - pio device monitor --baud 115200 --port {{.PORT}} --filter esp32_exception_decoder
+      - pio device monitor --baud 115200 --port {{ .PORT }} --filter esp32_exception_decoder
 
   sim:
     desc: Render all screens with sample data into PNG files (needs SDL2)
     vars:
-      OUT: '{{.OUT | default "docs/screenshots"}}'
+      OUT: '{{ .OUT | default "docs/screenshots" }}'
     cmds:
       - pio run --environment sim
-      - mkdir --parents {{.OUT}}
-      - .pio/build/sim/program {{.OUT}}
+      - mkdir --parents {{ .OUT }}
+      - .pio/build/sim/program {{ .OUT }}
 
   metrics:
     desc: Fetch the Prometheus metrics from the device
     cmds:
-      - curl --fail --silent --show-error http://{{.HOST}}/metrics
+      - curl --fail --silent --show-error http://{{ .HOST }}/metrics
 
   lint:
     desc: Run the pre-commit checks on all files
