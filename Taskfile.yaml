@@ -1,38 +1,44 @@
 version: "3"
 
+dotenv:
+  - .env
+
 vars:
   ENV: core-basic
-  PORT: /dev/ttyACM0
+  PORT: '{{.PORT | default "/dev/ttyACM0"}}'
+  HOST: '{{.HOST | default "air-monitor.local"}}'
 
 tasks:
   default:
     desc: List the tasks
     silent: true
-    cmd: task --list
+    cmds:
+      - task --list
 
   setup:
-    desc: Install the Git hooks (pre-commit checks and commit message check)
-    cmd: pre-commit install --install-hooks
-
-  version:
-    desc: Show the version the next release would get
-    cmd: scripts/next-version.sh
+    desc: Install the Git hooks
+    cmds:
+      - pre-commit install --install-hooks
 
   build:
     desc: Compile the firmware
-    cmd: pio run -e {{.ENV}}
+    cmds:
+      - pio run --environment {{.ENV}}
 
   upload:
     desc: Flash the firmware over USB
-    cmd: pio run -e {{.ENV}} -t upload --upload-port {{.PORT}}
+    cmds:
+      - pio run --environment {{.ENV}} --target upload --upload-port {{.PORT}}
 
-  ota:
+  upload:ota:
     desc: Upload the firmware over WiFi (needs secrets.ini)
-    cmd: pio run -e ota -t upload
+    cmds:
+      - pio run --environment ota --target upload
 
   monitor:
     desc: Open the serial log
-    cmd: pio device monitor -b 115200 -p {{.PORT}} -f esp32_exception_decoder
+    cmds:
+      - pio device monitor --baud 115200 --port {{.PORT}} --filter esp32_exception_decoder
 
   flash:
     desc: Flash over USB and open the serial log
@@ -45,20 +51,21 @@ tasks:
     vars:
       OUT: '{{.OUT | default "screenshots"}}'
     cmds:
-      - pio run -e sim
-      - mkdir -p {{.OUT}}
+      - pio run --environment sim
+      - mkdir --parents {{.OUT}}
       - .pio/build/sim/program {{.OUT}}
 
   metrics:
     desc: Fetch the Prometheus metrics from the device
-    vars:
-      HOST: '{{.HOST | default "air-monitor.local"}}'
-    cmd: curl -fsS http://{{.HOST}}/metrics
+    cmds:
+      - curl --fail --silent --show-error http://{{.HOST}}/metrics
 
   lint:
     desc: Run the pre-commit checks on all files
-    cmd: pre-commit run --all-files
+    cmds:
+      - pre-commit run --all-files
 
   clean:
     desc: Remove build output
-    cmd: pio run -t clean
+    cmds:
+      - pio run --target clean

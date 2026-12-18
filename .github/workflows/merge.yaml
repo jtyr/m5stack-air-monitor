@@ -1,4 +1,4 @@
-name: Merge
+name: Release
 
 on:
   push:
@@ -6,32 +6,30 @@ on:
       - main
 
 concurrency:
-  group: merge-${{ github.ref }}
-  cancel-in-progress: false
+  group: release
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   release:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
-      - name: Work out the next version
-        id: version
-        run: echo "tag=$(scripts/next-version.sh)" >> "$GITHUB_OUTPUT"
+      - name: Calculate version and push tag
+        id: tag
+        uses: mathieudutour/github-tag-action@af99e60ce8132224b8e6ebab5023449fe256ed46 # v7
+        with:
+          github_token: ${{ github.token }}
+          default_bump: false
+          tag_prefix: ""
 
-      # The local tag makes the build embed the release version.
-      - name: Tag the commit
-        if: steps.version.outputs.tag != ''
-        env:
-          TAG: ${{ steps.version.outputs.tag }}
-        run: git tag "$TAG"
+      # The build embeds the version from the tag in the local clone.
+      - name: Fetch tags
+        run: git fetch --tags
 
       - name: Build firmware
         uses: ./.github/actions/pio-build
@@ -39,9 +37,7 @@ jobs:
           env: core-basic
 
       - name: Collect binaries
-        run: |
-          mkdir dist
-          cp .pio/build/core-basic/{firmware.bin,firmware.elf,partitions.bin,bootloader.bin} dist/
+        run: mkdir dist && cp .pio/build/core-basic/{firmware.bin,firmware.elf,partitions.bin,bootloader.bin} dist/
 
       - name: Upload firmware
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -51,13 +47,8 @@ jobs:
           retention-days: 30
 
       - name: Create release
-        if: steps.version.outputs.tag != ''
+        if: steps.tag.outputs.new_tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.version.outputs.tag }}
-        run: |
-          gh release create "$TAG" \
-            --target "$GITHUB_SHA" \
-            --title "$TAG" \
-            --generate-notes \
-            dist/firmware.bin dist/partitions.bin dist/bootloader.bin
+          TAG: ${{ steps.tag.outputs.new_tag }}
+        run: gh release create "$TAG" --title "$TAG" --generate-notes dist/firmware.bin dist/partitions.bin dist/bootloader.bin

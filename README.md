@@ -55,15 +55,17 @@ Requires [PlatformIO](https://platformio.org) and optionally
 [Task](https://taskfile.dev). The simulator needs SDL2 and zlib.
 
 ```bash
-task build     # compile
-task flash     # flash over USB and open the serial log
-task ota       # upload over WiFi
-task sim       # render all screens into screenshots/
-task setup     # install the Git hooks
-task lint      # run the pre-commit checks
+task setup        # install the Git hooks
+task build        # compile
+task flash        # flash over USB and open the serial log
+task upload:ota   # upload over WiFi
+task sim          # render all screens into screenshots/
+task lint         # run the pre-commit checks
 ```
 
 The first flash must be done over USB, as it writes the 16 MB partition table.
+The serial port and the device host name can be set by `PORT` and `HOST` in the
+`.env` file.
 
 Commit messages follow [Conventional
 Commits](https://www.conventionalcommits.org). A merge to `main` creates a

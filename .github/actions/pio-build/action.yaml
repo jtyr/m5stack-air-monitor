@@ -1,5 +1,5 @@
 name: PlatformIO build
-description: Installs PlatformIO (with caching) and builds one environment.
+description: Install PlatformIO (with caching) and build one environment.
 
 inputs:
   env:
@@ -29,10 +29,10 @@ runs:
     - name: Install SDL2
       if: inputs.env == 'sim'
       shell: bash
-      run: |
-        sudo apt-get update -qq
-        sudo apt-get install -y -qq libsdl2-dev zlib1g-dev
+      run: sudo apt-get update --quiet && sudo apt-get install --yes --quiet libsdl2-dev zlib1g-dev
 
     - name: Build
       shell: bash
-      run: pio run -e "${{ inputs.env }}"
+      env:
+        PIO_ENV: ${{ inputs.env }}
+      run: pio run --environment "$PIO_ENV"

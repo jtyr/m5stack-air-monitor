@@ -12,18 +12,18 @@ repos:
       - id: trailing-whitespace
         name: Trim trailing whitespace
         args:
-          - --markdown-linebreak-ext=md,markdown
+          - --markdown-linebreak-ext=md
 
       - id: mixed-line-ending
         name: Check mixed line endings
         args:
           - --fix=lf
 
-      - id: check-json
-        name: Check JSON files
-
       - id: check-yaml
         name: Check YAML files
+
+      - id: check-json
+        name: Check JSON files
 
   - repo: https://github.com/adrienverge/yamllint
     rev: v1.38.0
@@ -34,21 +34,39 @@ repos:
           - --strict
 
   - repo: https://github.com/igorshubovych/markdownlint-cli
-    rev: v0.49.1
+    rev: v0.50.1
     hooks:
       - id: markdownlint
         name: Lint Markdown files
 
-  - repo: https://github.com/shellcheck-py/shellcheck-py
-    rev: v0.11.0.1
+  - repo: https://github.com/python-jsonschema/check-jsonschema
+    rev: 0.40.0
     hooks:
-      - id: shellcheck
-        name: Lint shell scripts
+      - id: check-github-workflows
+        name: Validate GitHub Workflows
+
+      - id: check-dependabot
+        name: Validate Dependabot configuration
+
+      - id: check-github-actions
+        name: Validate GitHub Actions
+
+      - id: check-taskfile
+        name: Validate Taskfile
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
+        name: Lint Python code
+
+      - id: ruff-format
+        name: Format Python code
 
   - repo: https://github.com/compilerla/conventional-pre-commit
     rev: v4.5.0
     hooks:
       - id: conventional-pre-commit
-        name: Check Conventional Commit message
+        name: Check Conventional Commits message
         stages:
           - commit-msg

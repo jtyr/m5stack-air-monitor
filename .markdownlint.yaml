@@ -1,7 +1,17 @@
-# Lines are wrapped at 80 characters, but tables and links may be longer
+# Line length
 MD013:
   line_length: 80
-  tables: false
   code_blocks: false
-# Table column style
-MD060: false
+  tables: false
+# Unordered list style
+MD004:
+  style: dash
+# Ordered list style
+MD029:
+  style: ordered
+# Emphasis style
+MD049:
+  style: underscore
+# Strong style
+MD050:
+  style: asterisk

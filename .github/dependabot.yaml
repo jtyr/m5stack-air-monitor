@@ -8,10 +8,8 @@ updates:
     schedule:
       interval: weekly
     commit-message:
-      prefix: ci
-    labels:
-      - dependencies
-      - github-actions
+      prefix: chore
+      include: scope
     groups:
       github-actions:
         update-types:
@@ -23,10 +21,8 @@ updates:
     schedule:
       interval: weekly
     commit-message:
-      prefix: ci
-    labels:
-      - dependencies
-      - pre-commit
+      prefix: chore
+      include: scope
     groups:
       pre-commit:
         update-types:
