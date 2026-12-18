@@ -1,4 +1,5 @@
 .pio/
 .vscode/
+.env
 secrets.ini
-screenshots/
+/screenshots/
