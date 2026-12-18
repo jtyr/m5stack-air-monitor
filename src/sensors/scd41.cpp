@@ -17,10 +17,6 @@ static uint32_t lastPoll = 0;
 static uint32_t lastPressure = 0;
 static uint32_t started = 0;
 
-// Saturation vapour pressure (Magnus formula), used to correct humidity
-// when the temperature is shifted by the user offset.
-static float svp(float t) { return 6.112f * expf(17.62f * t / (243.12f + t)); }
-
 static void start() {
   scd.startPeriodicMeasurement();
   started = millis();
@@ -95,15 +91,11 @@ void loop(uint32_t now) {
   float t = NAN, rh = NAN;
   if (scd.readMeasurement(co2, t, rh) != 0 || co2 == 0) return;
 
-  float off = g_settings.tempOffset();
-  float t2 = t + off;
-  float rh2 = rh * svp(t) / svp(t2);
-  if (rh2 > 100) rh2 = 100;
-  if (rh2 < 0) rh2 = 0;
+  applyTempOffset(tenthsToC(g_settings.tempOffsetScd), t, rh);
 
   s.co2 = co2;
-  s.tempScd = t2;
-  s.humScd = rh2;
+  s.tempScd = t;
+  s.humScd = rh;
   si.lastUpdateMs = now;
   si.health = Health::Ok;
 }

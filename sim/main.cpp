@@ -143,7 +143,7 @@ int main(int argc, char** argv) {
   }
   initPalette(c);
   sampleData();
-  g_settings.tempOffsetTenths = -15;
+  g_settings.tempOffsetScd = -15;
 
   struct Shot {
     const char* name;

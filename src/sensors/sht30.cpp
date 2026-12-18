@@ -1,9 +1,11 @@
-// SHT30 in the stand of the kit. It sits inside the stack and reads high.
+// SHT30 in the stand of the kit. It sits inside the stack and reads high,
+// which its temperature offset setting corrects.
 #include <Arduino.h>
 #include <Wire.h>
 
 #include "../config.h"
 #include "../model/state.h"
+#include "../settings.h"
 #include "sensors.h"
 
 namespace sht30 {
@@ -53,8 +55,10 @@ void loop(uint32_t now) {
   if (crc8(d, 2) != d[2] || crc8(d + 3, 2) != d[5]) return;
 
   uint16_t rt = (d[0] << 8) | d[1], rh = (d[3] << 8) | d[4];
-  g_state.tempSht = -45.0f + 175.0f * rt / 65535.0f;
-  g_state.humSht = 100.0f * rh / 65535.0f;
+  float t = -45.0f + 175.0f * rt / 65535.0f, h = 100.0f * rh / 65535.0f;
+  applyTempOffset(tenthsToC(g_settings.tempOffsetSht), t, h);
+  g_state.tempSht = t;
+  g_state.humSht = h;
   si.lastUpdateMs = now;
   si.health = Health::Ok;
 }

@@ -9,6 +9,7 @@
 
 #include "../config.h"
 #include "../model/state.h"
+#include "../settings.h"
 #include "sensors.h"
 
 namespace bme688 {
@@ -105,6 +106,9 @@ bool begin(TwoWire& bus) {
 
 void loop(uint32_t now) {
   if (!present) return;
+  // BSEC subtracts the heat of the device from the temperature and corrects
+  // the humidity (and so the IAQ) with it.
+  bsec.setTemperatureOffset(-tenthsToC(g_settings.tempOffsetBme));
   if (!bsec.run()) log_w("BSEC run failed: %d", bsec.status);
 
   // lastData is set inside run(), so it can be newer than now.

@@ -44,7 +44,9 @@ const char* settingLabel(SettingItem item) {
     case SettingItem::NightDim: return "Night dimming";
     case SettingItem::ScreenOff: return "Screen off after";
     case SettingItem::AutoCycle: return "Auto-cycle screens";
-    case SettingItem::TempOffset: return "Temperature offset";
+    case SettingItem::TempOffsetScd: return "SCD41 temp. offset";
+    case SettingItem::TempOffsetBme: return "BME688 temp. offset";
+    case SettingItem::TempOffsetSht: return "SHT30 temp. offset";
     case SettingItem::Altitude: return "Altitude";
     case SettingItem::Co2Asc: return "CO₂ self-calibration";
     case SettingItem::Co2Calibrate: return "Calibrate CO₂ to 420 ppm";
@@ -59,6 +61,13 @@ const char* settingLabel(SettingItem item) {
 bool settingIsAction(SettingItem item) {
   return item == SettingItem::Co2Calibrate || item == SettingItem::WifiSetup ||
          item == SettingItem::Restart;
+}
+
+static void formatOffset(int8_t tenths, char* buf, size_t len) {
+  int t = tenths;
+  const char* sign = t < 0 ? "−" : (t > 0 ? "+" : "");
+  if (t < 0) t = -t;
+  snprintf(buf, len, "%s%d.%d °C", sign, t / 10, t % 10);
 }
 
 void settingValue(const Settings& s, SettingItem item, char* buf, size_t len) {
@@ -88,13 +97,9 @@ void settingValue(const Settings& s, SettingItem item, char* buf, size_t len) {
         snprintf(buf, len, "Off");
       }
       break;
-    case SettingItem::TempOffset: {
-      int t = s.tempOffsetTenths;
-      const char* sign = t < 0 ? "−" : (t > 0 ? "+" : "");
-      if (t < 0) t = -t;
-      snprintf(buf, len, "%s%d.%d °C", sign, t / 10, t % 10);
-      break;
-    }
+    case SettingItem::TempOffsetScd: formatOffset(s.tempOffsetScd, buf, len); break;
+    case SettingItem::TempOffsetBme: formatOffset(s.tempOffsetBme, buf, len); break;
+    case SettingItem::TempOffsetSht: formatOffset(s.tempOffsetSht, buf, len); break;
     case SettingItem::Altitude:
       snprintf(buf, len, "%u m", s.altitude);
       break;
@@ -133,7 +138,9 @@ bool settingAdjust(Settings& s, SettingItem item, int dir) {
     case SettingItem::NightDim: return step(s.nightDim, dir, 0, kNightCount - 1, 1, true);
     case SettingItem::ScreenOff: return step(s.screenOff, dir, 0, kScreenOffCount - 1, 1, true);
     case SettingItem::AutoCycle: return step(s.autoCycle, dir, 0, kCycleCount - 1, 1, true);
-    case SettingItem::TempOffset: return step(s.tempOffsetTenths, dir, -50, 50, 1, false);
+    case SettingItem::TempOffsetScd: return step(s.tempOffsetScd, dir, -50, 50, 1, false);
+    case SettingItem::TempOffsetBme: return step(s.tempOffsetBme, dir, -50, 50, 1, false);
+    case SettingItem::TempOffsetSht: return step(s.tempOffsetSht, dir, -50, 50, 1, false);
     case SettingItem::Altitude: return step(s.altitude, dir, 0, 3000, 10, false);
     case SettingItem::Co2Asc: s.co2Asc = !s.co2Asc; return true;
     case SettingItem::PmMode: s.pmMode = !s.pmMode; return true;
