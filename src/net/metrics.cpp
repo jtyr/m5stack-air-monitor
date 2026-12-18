@@ -1,4 +1,4 @@
-// Prometheus text exposition on /metrics.
+// HTTP server: Prometheus text exposition on /metrics and the dashboard.
 #include <Arduino.h>
 #include <WebServer.h>
 #include <math.h>
@@ -115,20 +115,11 @@ static void handleMetrics() {
   g_state.scrapeCount++;
 }
 
-static void handleRoot() {
-  String out;
-  out.reserve(512);
-  out += "Air Monitor ";
-  out += FW_VERSION;
-  out += "\n\nMetrics: /metrics\n";
-  server->send(200, "text/plain; charset=utf-8", out);
-}
-
 void begin() {
   if (server) return;
   server = new WebServer(cfg::HTTP_PORT);
   server->on("/metrics", HTTP_GET, handleMetrics);
-  server->on("/", HTTP_GET, handleRoot);
+  web::begin(*server);
   server->onNotFound([] { server->send(404, "text/plain", "Not found\n"); });
   server->begin();
 }

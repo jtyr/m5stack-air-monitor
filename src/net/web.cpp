@@ -1,0 +1,253 @@
+// Web dashboard on / with its JSON data on /api/state and /api/history.
+#include <Arduino.h>
+#include <WebServer.h>
+#include <math.h>
+
+#include "../config.h"
+#include "../model/history.h"
+#include "../model/levels.h"
+#include "../model/state.h"
+#include "net.h"
+
+// web/index.html, embedded by board_build.embed_txtfiles.
+extern const char indexHtmlStart[] asm("_binary_web_index_html_start");
+extern const char indexHtmlEnd[] asm("_binary_web_index_html_end");
+
+namespace web {
+
+static WebServer* server = nullptr;
+
+static const char* kMetricIds[] = {"pm25", "co2", "iaq", "temp", "hum", "pressure"};
+
+// Small JSON writer; NAN becomes null.
+class Json {
+ public:
+  explicit Json(size_t reserve) { out_.reserve(reserve); }
+  String& str() { return out_; }
+
+  void raw(const char* s) { out_ += s; }
+
+  void key(const char* k) {
+    sep();
+    quoted(k);
+    out_ += ':';
+    first_ = true;  // a value follows, no comma
+  }
+
+  void begin(char c) {
+    sep();
+    out_ += c;
+    first_ = true;
+  }
+
+  void end(char c) {
+    out_ += c;
+    first_ = false;
+  }
+
+  void num(float v, int decimals) {
+    sep();
+    if (isnan(v) || isinf(v)) {
+      out_ += "null";
+    } else {
+      char buf[24];
+      snprintf(buf, sizeof(buf), "%.*f", decimals, v);
+      out_ += buf;
+    }
+  }
+
+  void str(const char* s) {
+    sep();
+    quoted(s);
+  }
+
+  void boolean(bool b) {
+    sep();
+    out_ += b ? "true" : "false";
+  }
+
+  void field(const char* k, float v, int decimals) { key(k), num(v, decimals); }
+  void field(const char* k, const char* s) { key(k), str(s); }
+  void field(const char* k, bool b) { key(k), boolean(b); }
+
+ private:
+  void sep() {
+    if (!first_) out_ += ',';
+    first_ = false;
+  }
+
+  void quoted(const char* s) {
+    out_ += '"';
+    for (; *s; s++) {
+      if (*s == '"' || *s == '\\') out_ += '\\';
+      if ((uint8_t)*s >= 0x20) out_ += *s;
+    }
+    out_ += '"';
+  }
+
+  String out_;
+  bool first_ = true;
+};
+
+static float ageSeconds(uint32_t now, uint32_t ms) {
+  return ms ? (now - ms) / 1000.0f : NAN;
+}
+
+static void handleIndex() {
+  server->sendHeader("Cache-Control", "no-cache");
+  server->send_P(200, "text/html; charset=utf-8", indexHtmlStart, indexHtmlEnd - indexHtmlStart - 1);
+}
+
+static void handleState() {
+  const State& s = g_state;
+  uint32_t now = millis();
+  Json j(2048);
+  j.begin('{');
+  j.field("version", FW_VERSION);
+  j.field("host", s.host);
+  j.field("uptime", now / 1000.0f, 0);
+
+  Assessment a = assess(s);
+  j.key("overall");
+  j.begin('{');
+  j.field("level", (float)a.level, 0);
+  j.field("word", a.word);
+  j.field("hint", a.hint);
+  j.end('}');
+
+  j.key("metrics");
+  j.begin('{');
+  for (int i = 0; i < METRIC_COUNT; i++) {
+    Metric m = (Metric)i;
+    float v = metricValue(s, m);
+    j.key(kMetricIds[i]);
+    j.begin('{');
+    j.field("name", metricName(m));
+    j.field("unit", metricUnit(m));
+    j.field("value", v, m == Metric::Temp ? 1 : 0);
+    j.field("level", (float)levelFor(m, v), 0);
+    j.end('}');
+  }
+  j.end('}');
+
+  j.key("pm");
+  j.begin('[');
+  for (int i = 0; i < 3; i++) j.num(s.pm[(int)PmStd::ATM][i], 0);
+  j.end(']');
+  j.field("pm10Level", (float)levelPm10(s.pm[(int)PmStd::ATM][2]), 0);
+  j.key("particles");
+  j.begin('[');
+  for (float p : s.particles) j.num(p, 0);
+  j.end(']');
+
+  j.key("gas");
+  j.begin('{');
+  j.field("accuracy", s.iaqAccuracy < 0 ? NAN : (float)s.iaqAccuracy, 0);
+  j.field("word", iaqWord(s.iaq));
+  j.field("eco2", s.eco2, 0);
+  j.field("voc", s.voc, 2);
+  j.end('}');
+
+  j.key("climate");
+  j.begin('[');
+  const struct {
+    SensorId id;
+    float t, h;
+  } climate[] = {{SensorId::SCD41, s.tempScd, s.humScd},
+                 {SensorId::BME688, s.tempBme, s.humBme},
+                 {SensorId::SHT30, s.tempSht, s.humSht}};
+  for (auto& c : climate) {
+    j.begin('{');
+    j.field("sensor", sensorName(c.id));
+    j.field("temp", c.t, 1);
+    j.field("hum", c.h, 0);
+    j.field("main", c.id == s.climateSource());
+    j.end('}');
+  }
+  j.end(']');
+
+  j.key("sensors");
+  j.begin('[');
+  for (int i = 0; i < (int)SensorId::COUNT; i++) {
+    const SensorInfo& info = s.sensors[i];
+    j.begin('{');
+    j.field("name", sensorName((SensorId)i));
+    j.field("health", healthName(info.health));
+    j.field("ok", info.health == Health::Ok || info.health == Health::Sleeping);
+    j.field("age", ageSeconds(now, info.lastUpdateMs), 0);
+    j.end('}');
+  }
+  j.end(']');
+
+  j.key("wifi");
+  j.begin('{');
+  j.field("ssid", s.ssid);
+  j.field("ip", s.ip);
+  j.field("rssi", (float)s.rssi, 0);
+  j.end('}');
+  j.field("scrapeAge", ageSeconds(now, s.lastScrapeMs), 0);
+  j.field("heap", (float)ESP.getFreeHeap(), 0);
+  j.end('}');
+
+  server->sendHeader("Cache-Control", "no-store");
+  server->send(200, "application/json", j.str());
+}
+
+// 24 h history as 10-minute averages, with the level bands of each metric.
+static void handleHistory() {
+  constexpr int STEP = 10;
+  const History& h = g_history;
+  int n = h.count();
+  Json j(8192);
+  j.begin('{');
+  j.field("step", (float)STEP * 60, 0);
+  j.key("metrics");
+  j.begin('{');
+  for (int i = 0; i < METRIC_COUNT; i++) {
+    Metric m = (Metric)i;
+    j.key(kMetricIds[i]);
+    j.begin('{');
+    j.key("values");
+    j.begin('[');
+    // Align the buckets to the newest minute.
+    for (int start = n % STEP - STEP; start < n; start += STEP) {
+      float sum = 0;
+      int cnt = 0;
+      for (int k = start; k < start + STEP; k++) {
+        if (k < 0) continue;
+        float v = h.at(m, k);
+        if (!isnan(v)) sum += v, cnt++;
+      }
+      if (start + STEP <= 0) continue;
+      j.num(cnt ? sum / cnt : NAN, m == Metric::Temp ? 2 : 1);
+    }
+    j.end(']');
+    j.key("bands");
+    j.begin('[');
+    const Band* bands;
+    int nb = bandsFor(m, &bands);
+    for (int b = 0; b < nb; b++) {
+      j.begin('[');
+      j.num(bands[b].lo, 1);
+      j.num(bands[b].hi, 1);
+      j.num((float)bands[b].level, 0);
+      j.end(']');
+    }
+    j.end(']');
+    j.end('}');
+  }
+  j.end('}');
+  j.end('}');
+
+  server->sendHeader("Cache-Control", "no-store");
+  server->send(200, "application/json", j.str());
+}
+
+void begin(WebServer& srv) {
+  server = &srv;
+  server->on("/", HTTP_GET, handleIndex);
+  server->on("/api/state", HTTP_GET, handleState);
+  server->on("/api/history", HTTP_GET, handleHistory);
+}
+
+}  // namespace web

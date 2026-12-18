@@ -17,6 +17,13 @@ void stop();
 void loop();
 }  // namespace metrics
 
+class WebServer;
+
+namespace web {
+// Registers the dashboard routes on the metrics HTTP server.
+void begin(WebServer& server);
+}  // namespace web
+
 namespace ota {
 void begin();
 void loop();
