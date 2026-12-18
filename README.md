@@ -60,7 +60,7 @@ task build        # compile
 task upload       # flash over USB
 task upload:log   # flash over USB and open the serial log
 task upload:ota   # upload over WiFi
-task sim          # render all screens into screenshots/
+task sim          # render all screens into docs/screenshots/
 task lint         # run the pre-commit checks
 ```
 

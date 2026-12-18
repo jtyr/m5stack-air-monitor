@@ -49,7 +49,7 @@ tasks:
   sim:
     desc: Render all screens with sample data into PNG files (needs SDL2)
     vars:
-      OUT: '{{.OUT | default "screenshots"}}'
+      OUT: '{{.OUT | default "docs/screenshots"}}'
     cmds:
       - pio run --environment sim
       - mkdir --parents {{.OUT}}

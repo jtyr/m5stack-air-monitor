@@ -21,9 +21,15 @@ static uint32_t g_now = (3 * 86400 + 4 * 3600 + 12 * 60) * 1000u;
 
 uint32_t clk::ms() { return g_now; }
 
+// Fixed clock so the screenshots don't change between runs.
 bool clk::localTime(struct tm& out) {
-  time_t t = time(nullptr);
-  localtime_r(&t, &out);
+  out = {};
+  out.tm_year = 2026 - 1900;
+  out.tm_mon = 0;
+  out.tm_mday = 15;
+  out.tm_hour = 14;
+  out.tm_min = 32;
+  out.tm_wday = 4;
   return true;
 }
 
@@ -155,7 +161,9 @@ int main(int argc, char** argv) {
     writePng(c, dir + "/" + s.name + ".png");
   }
 
-  // Extra states: waiting for data, good air, WiFi setup, toast.
+  // Extra states for checking the layout: waiting for data, good air, WiFi
+  // setup, toast.
+  if (!getenv("SIM_EXTRA")) return 0;
   ui::g_view = ui::View();
   State fresh;
   g_state = fresh;
