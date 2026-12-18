@@ -10,6 +10,7 @@ struct Settings {
   uint8_t screenOff = 2;         // index into the screen timeouts, 0 = never
   uint8_t autoCycle = 0;         // index into the auto-cycle periods, 0 = off
   int8_t tempOffsetTenths = 0;   // added to the SCD41 temperature, -50..50
+  uint16_t altitude = 0;         // metres above sea level, for the sea-level pressure
   bool co2Asc = true;            // SCD41 automatic self-calibration
   uint8_t pmMode = 0;            // 0 = continuous, 1 = periodic
   uint8_t co2Alert = 0;          // index into the alert thresholds, 0 = off
@@ -34,6 +35,7 @@ enum class SettingItem : uint8_t {
   ScreenOff,
   AutoCycle,
   TempOffset,
+  Altitude,
   Co2Asc,
   Co2Calibrate,
   PmMode,

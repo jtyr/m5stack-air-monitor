@@ -16,11 +16,13 @@ void settingsLoad(Settings& s) {
   s.screenOff = p.getUChar("scroff", d.screenOff);
   s.autoCycle = p.getUChar("cycle", d.autoCycle);
   s.tempOffsetTenths = p.getChar("toff", d.tempOffsetTenths);
+  s.altitude = p.getUShort("alt", d.altitude);
   s.co2Asc = p.getBool("asc", d.co2Asc);
   s.pmMode = p.getUChar("pmmode", d.pmMode);
   s.co2Alert = p.getUChar("alert", d.co2Alert);
   p.end();
   if (s.brightness < 10 || s.brightness > 100) s.brightness = d.brightness;
+  if (s.altitude > 3000) s.altitude = d.altitude;
   if (s.tempOffsetTenths < -50 || s.tempOffsetTenths > 50) s.tempOffsetTenths = 0;
 }
 
@@ -32,6 +34,7 @@ void settingsSave(const Settings& s) {
   p.putUChar("scroff", s.screenOff);
   p.putUChar("cycle", s.autoCycle);
   p.putChar("toff", s.tempOffsetTenths);
+  p.putUShort("alt", s.altitude);
   p.putBool("asc", s.co2Asc);
   p.putUChar("pmmode", s.pmMode);
   p.putUChar("alert", s.co2Alert);

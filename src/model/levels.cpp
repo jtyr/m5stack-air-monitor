@@ -75,6 +75,9 @@ static const Band kIaq[] = {
 static const Band kTemp[] = {
     {-INFINITY, 17, Level::Bad}, {17, 19, Level::Moderate}, {19, 24, Level::Good},
     {24, 26, Level::Moderate}, {26, INFINITY, Level::Bad}};
+// Not an air quality level: low and high pressure only show the weather.
+static const Band kPressure[] = {
+    {-INFINITY, 1000, Level::Moderate}, {1000, 1025, Level::Good}, {1025, INFINITY, Level::Moderate}};
 static const Band kHum[] = {
     {-INFINITY, 30, Level::Bad}, {30, 40, Level::Moderate}, {40, 60, Level::Good},
     {60, 70, Level::Moderate}, {70, INFINITY, Level::Bad}};
@@ -86,6 +89,7 @@ int bandsFor(Metric m, const Band** out) {
     case Metric::IAQ: *out = kIaq; return 5;
     case Metric::Temp: *out = kTemp; return 5;
     case Metric::Hum: *out = kHum; return 5;
+    case Metric::Pressure: *out = kPressure; return 3;
     default: *out = nullptr; return 0;
   }
 }
@@ -125,7 +129,7 @@ float metricValue(const State& s, Metric m) {
     case Metric::IAQ: return s.iaq;
     case Metric::Temp: return s.temperature();
     case Metric::Hum: return s.humidity();
-    case Metric::Pressure: return s.pressureHpa();
+    case Metric::Pressure: return s.seaLevelPressureHpa();
     default: return NAN;
   }
 }

@@ -50,7 +50,7 @@ void drawGasClimate(Canvas& c, uint32_t now) {
   } smalls[] = {
       {"eCO₂ (gas)", s.eco2, "%.0f", "ppm", (uint8_t)(ok ? levelColor(levelCo2(s.eco2)) : col::Muted)},
       {"VOC", s.voc, s.voc < 10 ? "%.1f" : "%.0f", "ppm", (uint8_t)(ok ? levelColor(li) : col::Muted)},
-      {"Pressure", s.pressureHpa(), "%.0f", "hPa", col::Text},
+      {"Pressure", s.seaLevelPressureHpa(), "%.0f", "hPa", col::Text},
   };
   for (int i = 0; i < 3; i++) {
     int sx = w::MX + i * (sw + w::GAP);

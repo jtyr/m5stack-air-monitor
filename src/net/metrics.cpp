@@ -80,6 +80,8 @@ static void handleMetrics() {
 
   header(out, "airmon_pressure_pascals", "gauge", "Air pressure (BME688).");
   sample(out, "airmon_pressure_pascals", nullptr, s.pressurePa, 0);
+  header(out, "airmon_pressure_sea_level_pascals", "gauge", "Air pressure reduced to sea level.");
+  sample(out, "airmon_pressure_sea_level_pascals", nullptr, s.seaLevelPressureHpa() * 100, 0);
 
   header(out, "airmon_iaq", "gauge", "BSEC indoor air quality index (0-500).");
   sample(out, "airmon_iaq", nullptr, s.iaq, 1);

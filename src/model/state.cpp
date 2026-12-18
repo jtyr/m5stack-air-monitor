@@ -1,6 +1,13 @@
 #include "state.h"
 
+#include "../settings.h"
+
 State g_state;
+
+float State::seaLevelPressureHpa() const {
+  // International barometric formula.
+  return pressureHpa() / powf(1.0f - g_settings.altitude / 44330.0f, 5.255f);
+}
 
 SensorId State::climateSource() const {
   if (!isnan(tempScd)) return SensorId::SCD41;

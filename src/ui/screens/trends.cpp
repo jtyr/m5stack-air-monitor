@@ -73,7 +73,8 @@ void drawTrends(Canvas& c, uint32_t now) {
 
   c.fillRect(cx, cy, cw, ch, col::Black);
   const Band* bands;
-  int nb = bandsFor(m, &bands);
+  // Pressure keeps a plain grid, its bands only show the weather.
+  int nb = m == Metric::Pressure ? 0 : bandsFor(m, &bands);
   for (int i = 0; i < nb; i++) {
     float b0 = bands[i].lo < lo ? lo : bands[i].lo;
     float b1 = bands[i].hi > hi ? hi : bands[i].hi;

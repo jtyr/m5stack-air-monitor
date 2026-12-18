@@ -74,6 +74,9 @@ struct State {
   SensorId climateSource() const;
 
   float pressureHpa() const { return isnan(pressurePa) ? NAN : pressurePa / 100.0f; }
+  // Pressure reduced to sea level with the altitude from the settings, as in
+  // weather reports.
+  float seaLevelPressureHpa() const;
 
   // BSEC IAQ is meaningless until the first calibration step.
   bool iaqReliable() const { return !isnan(iaq) && iaqAccuracy >= 1; }
