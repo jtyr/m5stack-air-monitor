@@ -1,4 +1,5 @@
-// Web dashboard on / with its JSON data on /api/state and /api/history.
+// Web dashboard on / with its JSON data on /api/state and /api/history, and
+// the Settings on /api/settings.
 #include <Arduino.h>
 #include <WebServer.h>
 #include <math.h>
@@ -7,6 +8,8 @@
 #include "../model/history.h"
 #include "../model/levels.h"
 #include "../model/state.h"
+#include "../settings.h"
+#include "../ui/view.h"
 #include "net.h"
 
 // web/index.html, embedded by board_build.embed_txtfiles.
@@ -16,6 +19,8 @@ extern const char indexHtmlEnd[] asm("_binary_web_index_html_end");
 namespace web {
 
 static WebServer* server = nullptr;
+// Actions that stop the HTTP server run after the response was sent.
+static int pendingAction = -1;
 
 static const char* kMetricIds[] = {"pm25", "co2", "iaq", "temp", "hum", "pressure"};
 
@@ -243,11 +248,85 @@ static void handleHistory() {
   server->send(200, "application/json", j.str());
 }
 
+static void sendSettings(const char* msg) {
+  Json j(2048);
+  j.begin('{');
+  if (msg) j.field("message", msg);
+  j.key("items");
+  j.begin('[');
+  char val[40];
+  for (int i = 0; i < SETTING_COUNT; i++) {
+    SettingItem item = (SettingItem)i;
+    settingValue(g_settings, item, val, sizeof(val));
+    j.begin('{');
+    j.field("id", (float)i, 0);
+    j.field("label", settingLabel(item));
+    j.field("action", settingIsAction(item));
+    if (!settingIsAction(item)) j.field("value", val);
+    j.end('}');
+  }
+  j.end(']');
+  j.end('}');
+  server->sendHeader("Cache-Control", "no-store");
+  server->send(200, "application/json", j.str());
+}
+
+static bool itemArg(SettingItem& item) {
+  int i = server->arg("item").toInt();
+  if (!server->hasArg("item") || i < 0 || i >= SETTING_COUNT) {
+    server->send(400, "application/json", "{\"message\":\"Unknown setting\"}");
+    return false;
+  }
+  item = (SettingItem)i;
+  return true;
+}
+
+static void handleSettings() { sendSettings(nullptr); }
+
+// item=<index>&dir=<-1|1> moves a value one step, like the buttons do.
+static void handleAdjust() {
+  SettingItem item;
+  if (!itemArg(item)) return;
+  int dir = server->arg("dir").toInt() < 0 ? -1 : 1;
+  if (!settingIsAction(item) && settingAdjust(g_settings, item, dir)) {
+    if (ui::g_hooks.settingChanged) ui::g_hooks.settingChanged(item);
+    settingsSave(g_settings);
+  }
+  sendSettings(nullptr);
+}
+
+static void handleAction() {
+  SettingItem item;
+  if (!itemArg(item)) return;
+  if (!settingIsAction(item)) {
+    sendSettings(nullptr);
+  } else if (item == SettingItem::Co2Calibrate) {
+    char msg[64];
+    ui::runAction(item, millis(), msg, sizeof(msg));
+    sendSettings(msg);
+  } else {
+    pendingAction = (int)item;
+    sendSettings(item == SettingItem::Restart ? "Restarting…" : "WiFi setup started");
+  }
+}
+
+void loop() {
+  if (pendingAction < 0) return;
+  SettingItem item = (SettingItem)pendingAction;
+  pendingAction = -1;
+  delay(200);  // let the response leave
+  char msg[64];
+  ui::runAction(item, millis(), msg, sizeof(msg));
+}
+
 void begin(WebServer& srv) {
   server = &srv;
   server->on("/", HTTP_GET, handleIndex);
   server->on("/api/state", HTTP_GET, handleState);
   server->on("/api/history", HTTP_GET, handleHistory);
+  server->on("/api/settings", HTTP_GET, handleSettings);
+  server->on("/api/settings", HTTP_POST, handleAdjust);
+  server->on("/api/settings/action", HTTP_POST, handleAction);
 }
 
 }  // namespace web

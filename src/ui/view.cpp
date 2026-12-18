@@ -44,26 +44,28 @@ static void closeSettings() {
   if (g_hooks.settingsClosed) g_hooks.settingsClosed();
 }
 
-static void runAction(SettingItem item, uint32_t now) {
-  char msg[64];
+void runAction(SettingItem item, uint32_t now, char* msg, size_t len) {
+  snprintf(msg, len, "%s", "");
   switch (item) {
     case SettingItem::Co2Calibrate: {
       int16_t corr = 0;
       if (g_hooks.calibrateCo2 && g_hooks.calibrateCo2(corr)) {
-        snprintf(msg, sizeof(msg), "CO₂ calibrated (%+d ppm)", corr);
+        snprintf(msg, len, "CO₂ calibrated (%+d ppm)", corr);
       } else {
-        snprintf(msg, sizeof(msg), "CO₂ calibration failed");
+        snprintf(msg, len, "CO₂ calibration failed");
       }
       showToast(msg, now, 4000);
       break;
     }
     case SettingItem::WifiSetup:
-      if (g_hooks.startWifiSetup) g_hooks.startWifiSetup();
+      snprintf(msg, len, "WiFi setup started");
       g_view.portalHidden = false;
-      closeSettings();
+      if (g_view.page == Page::Settings) closeSettings();
+      if (g_hooks.startWifiSetup) g_hooks.startWifiSetup();
       break;
     case SettingItem::Restart:
-      showToast("Restarting…", now);
+      snprintf(msg, len, "Restarting…");
+      showToast(msg, now);
       if (g_hooks.restart) g_hooks.restart();
       break;
     default:
@@ -82,7 +84,10 @@ static void handleSettings(Button b, uint32_t now) {
 
   if (v.confirming) {
     v.confirming = false;
-    if (b == Button::B) runAction(item, now);
+    if (b == Button::B) {
+      char msg[64];
+      runAction(item, now, msg, sizeof(msg));
+    }
     return;
   }
 

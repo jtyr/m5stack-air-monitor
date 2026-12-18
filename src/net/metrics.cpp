@@ -133,6 +133,7 @@ void stop() {
 
 void loop() {
   if (server) server->handleClient();
+  web::loop();
 }
 
 }  // namespace metrics

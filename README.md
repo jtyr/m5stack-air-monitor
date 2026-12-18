@@ -44,7 +44,7 @@ On the first start the device opens the `air-monitor-setup` WiFi network. Join
 it and open `http://192.168.4.1` to select your network. Optional defaults can
 be set in `secrets.ini` (see `secrets.ini.example`).
 
-A live dashboard for phones and laptops is served on `http://air-monitor.local`
+A live dashboard with the settings is served on `http://air-monitor.local`
 (or the IP address shown on the System screen). Metrics are served on
 `http://air-monitor.local/metrics`. See
 [`docs/alloy.md`](docs/alloy.md) for the Grafana Alloy scrape config,

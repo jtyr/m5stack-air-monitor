@@ -22,6 +22,8 @@ class WebServer;
 namespace web {
 // Registers the dashboard routes on the metrics HTTP server.
 void begin(WebServer& server);
+// Runs the actions requested over HTTP once the response was sent.
+void loop();
 }  // namespace web
 
 namespace ota {

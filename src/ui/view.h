@@ -2,6 +2,7 @@
 // simulator can drive it too.
 #pragma once
 
+#include <stddef.h>
 #include <stdint.h>
 
 #include "../model/levels.h"
@@ -45,5 +46,7 @@ void handle(Button b, uint32_t now);
 void render(Canvas& c, uint32_t now);
 void showToast(const char* msg, uint32_t now, uint32_t ms = 3000);
 void nextPage();
+// Runs a Settings action (also used by the web UI) and describes the result.
+void runAction(SettingItem item, uint32_t now, char* msg, size_t len);
 
 }  // namespace ui

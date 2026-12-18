@@ -127,12 +127,41 @@
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   td { padding: 5px 0; border-top: 1px solid var(--line); white-space: nowrap; }
   tr:first-child td { border-top: 0; }
-  td:last-child { text-align: right; }
   .muted { color: var(--muted); }
   .bars { display: grid; gap: 5px; margin-top: 10px; font-size: 12px; }
   .bar { display: grid; grid-template-columns: 52px 1fr 52px; align-items: center; gap: 8px; }
   .bar i { display: block; height: 6px; border-radius: 3px; background: var(--blue); min-width: 2px; }
   .bar span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  th {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    text-align: right;
+    padding: 0 0 4px;
+  }
+  th:first-child { text-align: left; }
+  td + td { text-align: right; padding-left: 12px; }
+  .settings { margin-top: 12px; }
+  .settings td { padding: 4px 0; }
+  .settings td:first-child { white-space: normal; }
+  .settings td + td { text-align: right; }
+  .settings td:last-child { width: 1%; }
+  .ctl { display: inline-flex; align-items: center; gap: 6px; }
+  .ctl .val { min-width: 112px; text-align: center; }
+  button {
+    font: inherit;
+    color: var(--text);
+    background: var(--line);
+    border: 1px solid var(--grid);
+    border-radius: 8px;
+    padding: 5px 12px;
+    cursor: pointer;
+  }
+  button:hover { background: var(--grid); }
+  button:disabled { opacity: .5; cursor: default; }
+  .ctl button { width: 34px; padding: 5px 0; }
+  .message { color: var(--l1); font-size: 13px; margin: -4px 0 8px; }
+  .message:empty { display: none; }
   footer { color: var(--muted); font-size: 12px; text-align: center; margin: 18px 0 4px; }
   footer a { color: inherit; }
 
@@ -141,6 +170,8 @@
     .metrics { grid-template-columns: 1fr 1fr; gap: 10px; }
     .metric .value { font-size: 28px; }
     .hero .word { font-size: 24px; }
+    .ctl { gap: 4px; }
+    .ctl .val { min-width: 84px; font-size: 14px; }
   }
 </style>
 </head>
@@ -179,11 +210,18 @@
     <div class="card">
       <h2>Climate sensors</h2>
       <table id="climate"></table>
+      <div class="muted" style="font-size:12px;margin-top:6px">★ main reading</div>
     </div>
     <div class="card">
       <h2>Device</h2>
       <table id="device"></table>
     </div>
+  </section>
+
+  <section class="card settings">
+    <h2>Settings</h2>
+    <div class="message" id="message"></div>
+    <table id="settings"></table>
   </section>
 
   <footer>
@@ -302,10 +340,9 @@
       ["Pressure", `${fmt(s.metrics.pressure.value)} hPa`]
     ]);
 
-    rows($("climate"), s.climate.map(c => [
-      esc(c.sensor) + (c.main ? " ★" : ""),
-      `${fmt(c.temp, 1)} °C · ${fmt(c.hum)} %`
-    ]).concat([["", `<span class="muted">★ shown as the main reading</span>`]]));
+    $("climate").innerHTML = "<tr><th>Sensor</th><th>Temperature</th><th>Humidity</th></tr>" +
+      s.climate.map(c => `<tr><td class="muted">${esc(c.sensor)}${c.main ? " ★" : ""}</td>` +
+        `<td>${fmt(c.temp, 1)} °C</td><td>${fmt(c.hum)} %</td></tr>`).join("");
 
     rows($("device"), s.sensors.map(x => [
       esc(x.name),
@@ -348,11 +385,60 @@
     } catch (e) {}
   }
 
+  const ACTIONS = {
+    "Calibrate CO₂ to 420 ppm": ["Calibrate", "Calibrate only after the sensor has been in fresh outdoor air for at least 3 minutes. Continue?"],
+    "WiFi setup": ["Start", "This disconnects the device from WiFi and opens the setup network. Continue?"],
+    "Restart": ["Restart", "Restart the device?"]
+  };
+
+  function renderSettings(d) {
+    if (d.message) {
+      $("message").textContent = d.message;
+      clearTimeout(renderSettings.t);
+      renderSettings.t = setTimeout(() => ($("message").textContent = ""), 5000);
+    }
+    $("settings").innerHTML = d.items.map(it => {
+      const ctl = it.action
+        ? `<button data-act="${it.id}">${(ACTIONS[it.label] || ["Run"])[0]}</button>`
+        : `<span class="ctl"><button data-id="${it.id}" data-dir="-1" aria-label="Previous">‹</button>` +
+          `<span class="val">${esc(it.value)}</span>` +
+          `<button data-id="${it.id}" data-dir="1" aria-label="Next">›</button></span>`;
+      return `<tr><td class="muted">${esc(it.label)}</td><td>${ctl}</td></tr>`;
+    }).join("");
+  }
+
+  async function settings(path = "/api/settings", body) {
+    try {
+      const r = await fetch(path, body ? { method: "POST", body: new URLSearchParams(body) } : { cache: "no-store" });
+      renderSettings(await r.json());
+    } catch (e) {
+      $("message").textContent = "The device did not respond.";
+    }
+  }
+
+  $("settings").addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.act !== undefined) {
+      const label = b.closest("tr").firstChild.textContent;
+      const confirmText = (ACTIONS[label] || [])[1];
+      if (confirmText && !confirm(confirmText)) return;
+      b.disabled = true;
+      settings("/api/settings/action", { item: b.dataset.act });
+    } else {
+      settings("/api/settings", { item: b.dataset.id, dir: b.dataset.dir });
+    }
+  });
+
+  settings();
   pollHistory().then(poll);
   setInterval(poll, 5000);
   setInterval(pollHistory, 60000);
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) pollHistory().then(poll);
+    if (!document.hidden) {
+      settings();
+      pollHistory().then(poll);
+    }
   });
 </script>
 </body>
