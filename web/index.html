@@ -346,8 +346,10 @@
   function scale(m) {
     if (!m.bands.length) return "";
     const n = m.bands.length;
-    const segs = m.bands.map(([, , l]) =>
-      `<i class="${l === m.level ? "on" : ""}" style="background:${color(l)}"></i>`).join("");
+    // Only the band with the value is highlighted (some levels appear twice).
+    const at = m.value === null ? -1 : m.bands.findIndex(([, hi]) => hi === null || m.value < hi);
+    const segs = m.bands.map(([, , l], i) =>
+      `<i class="${i === at ? "on" : ""}" style="background:${color(l)}"></i>`).join("");
     const ticks = m.bands.slice(1).map(([lo], i) =>
       `<span style="left:${(100 * (i + 1)) / n}%">${lo}</span>`).join("");
     const mark = m.value === null ? "" : `<b class="mark" style="left:${position(m.bands, m.value)}%"></b>`;
