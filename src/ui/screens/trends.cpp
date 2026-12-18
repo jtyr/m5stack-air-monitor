@@ -139,17 +139,13 @@ void drawTrends(Canvas& c, uint32_t now) {
   int ab = cy + ch + 13;
   struct tm t;
   bool synced = clk::localTime(t);
-  time_t nowT = time(nullptr);
   for (int i = 0; i < 5; i++) {
     int x = cx + i * cw / 4;
     txt::Align al = i == 0 ? txt::Left : (i == 4 ? txt::Right : txt::Center);
     if (i == 4) {
       snprintf(buf, sizeof(buf), "now");
     } else if (synced) {
-      time_t at = nowT - (time_t)(24 - i * 6) * 3600;
-      struct tm lt;
-      localtime_r(&at, &lt);
-      snprintf(buf, sizeof(buf), "%02d:%02d", lt.tm_hour, lt.tm_min);
+      snprintf(buf, sizeof(buf), "%02d:%02d", (t.tm_hour + i * 6) % 24, t.tm_min);
     } else {
       snprintf(buf, sizeof(buf), "-%dh", 24 - i * 6);
     }
