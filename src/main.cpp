@@ -9,6 +9,7 @@
 #include "model/state.h"
 #include "net/net.h"
 #include "sensors/sensors.h"
+#include "history_store.h"
 #include "settings.h"
 #include "ui/display.h"
 #include "ui/view.h"
@@ -49,6 +50,7 @@ static bool onCalibrateCo2(int16_t& correction) {
 }
 
 static void onRestart() {
+  historyStore::save();
   settingsSave(g_settings);
   delay(300);
   ESP.restart();
@@ -109,6 +111,7 @@ void setup() {
   M5.Speaker.setVolume(80);
 
   settingsLoad(g_settings);
+  historyStore::begin();
   display::begin();  // allocate the screen buffer before WiFi
   display::splash("Starting sensors…");
   log_i("Air Monitor %s", FW_VERSION);
@@ -166,7 +169,7 @@ void loop() {
     }
     s.heapFree = ESP.getFreeHeap();
     s.heapMinFree = ESP.getMinFreeHeap();
-    g_history.sample(s, now);
+    if (!historyStore::pending()) g_history.sample(s, now);
   }
 
   // Readings summary on the serial log.
@@ -196,6 +199,7 @@ void loop() {
 
   co2Alert(now);
   net::loop(now);
+  historyStore::loop(now);
   display::loop(now);
   delay(5);
 }

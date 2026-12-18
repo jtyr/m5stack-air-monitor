@@ -4,7 +4,7 @@
 
 History g_history;
 
-static constexpr int16_t MISSING = INT16_MIN;
+static constexpr int16_t MISSING = History::MISSING_RAW;
 
 // Fixed-point scale per metric, so that a minute fits into an int16.
 static float scaleOf(Metric m) {
@@ -55,15 +55,32 @@ void History::sample(const State& s, uint32_t nowMs) {
 }
 
 void History::push(const float values[METRIC_COUNT]) {
-  for (int i = 0; i < METRIC_COUNT; i++) data_[i][head_] = encode((Metric)i, values[i]);
+  int16_t raw[METRIC_COUNT];
+  for (int i = 0; i < METRIC_COUNT; i++) raw[i] = encode((Metric)i, values[i]);
+  pushRaw(raw);
+}
+
+void History::pushRaw(const int16_t values[METRIC_COUNT]) {
+  for (int i = 0; i < METRIC_COUNT; i++) data_[i][head_] = values[i];
   head_ = (head_ + 1) % N;
   if (count_ < N) count_++;
+  pushes_++;
+}
+
+void History::pushGap(uint16_t minutes) {
+  int16_t raw[METRIC_COUNT];
+  for (int i = 0; i < METRIC_COUNT; i++) raw[i] = MISSING;
+  if (minutes > N) minutes = N;
+  while (minutes--) pushRaw(raw);
+}
+
+int16_t History::rawAt(Metric m, uint16_t i) const {
+  if (i >= count_) return MISSING;
+  return data_[(int)m][(head_ + N - count_ + i) % N];
 }
 
 float History::at(Metric m, uint16_t i) const {
-  if (i >= count_) return NAN;
-  uint16_t pos = (head_ + N - count_ + i) % N;
-  int16_t raw = data_[(int)m][pos];
+  int16_t raw = rawAt(m, i);
   if (raw == MISSING) return NAN;
   return raw / scaleOf(m);
 }

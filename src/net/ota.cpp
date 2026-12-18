@@ -5,6 +5,7 @@
 #include "../config.h"
 #include "../model/state.h"
 #include "../ui/display.h"
+#include "../history_store.h"
 #include "net.h"
 
 namespace ota {
@@ -17,6 +18,7 @@ void begin() {
   ArduinoOTA.setHostname(DEVICE_HOSTNAME);
   if (strlen(OTA_PASSWORD) > 0) ArduinoOTA.setPassword(OTA_PASSWORD);
   ArduinoOTA.onStart([] {
+    historyStore::save();
     g_state.otaActive = true;
     display::otaProgress(0);
   });
