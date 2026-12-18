@@ -47,7 +47,7 @@ tasks:
     env:
       PLATFORMIO_BUILD_FLAGS: -DFW_VERSION=\"{{ .VERSION }}\"
     cmds:
-      - pio run --environment ota --target upload
+      - pio run --environment ota --target upload --upload-port {{ .HOST }}
 
   monitor:
     desc: Open the serial log
