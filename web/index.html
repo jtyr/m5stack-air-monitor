@@ -346,11 +346,21 @@
     return 0;
   }
 
+  // Index of the band with the value. Whether a limit belongs to the lower or
+  // the upper band differs per metric, so the level from the device decides.
+  function bandIndex(m) {
+    if (m.value === null) return -1;
+    const v = m.value;
+    const i = m.bands.findIndex(([lo, hi, l]) =>
+      l === m.level && (lo === null || v >= lo) && (hi === null || v <= hi));
+    return i >= 0 ? i : m.bands.findIndex(([, hi]) => hi === null || v < hi);
+  }
+
   function scale(m) {
     if (!m.bands.length) return "";
     const n = m.bands.length;
     // Only the band with the value is highlighted (some levels appear twice).
-    const at = m.value === null ? -1 : m.bands.findIndex(([, hi]) => hi === null || m.value < hi);
+    const at = bandIndex(m);
     const segs = m.bands.map(([, , l], i) =>
       `<i class="${i === at ? "on" : ""}" style="background:${color(l)}"></i>`).join("");
     const ticks = m.bands.slice(1).map(([lo], i) =>
@@ -424,7 +434,7 @@
       }
       if (id === "pressure" && m.value !== null) {
         // Not an air quality level: colour it by the band, like the scale.
-        const b = m.bands.findIndex(([, hi]) => hi === null || m.value < hi);
+        const b = bandIndex(m);
         level = ["Low", "Normal", "High"][b];
         c = color(m.bands[b][2]);
       }
