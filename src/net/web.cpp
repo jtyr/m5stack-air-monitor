@@ -146,8 +146,10 @@ static void handleState() {
     j.begin('{');
     j.field("name", metricName(m));
     j.field("unit", metricUnit(m));
-    j.field("value", v, m == Metric::Temp ? 1 : 0);
-    j.field("level", (float)levelFor(m, v), 0);
+    // The level of the value as shown, so that it matches the scale on the page.
+    float shown = m == Metric::Temp ? roundf(v * 10) / 10 : roundf(v);
+    j.field("value", shown, m == Metric::Temp ? 1 : 0);
+    j.field("level", (float)levelFor(m, shown), 0);
     writeBands(j, m);
     j.end('}');
   }
