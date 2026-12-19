@@ -411,7 +411,10 @@
         c = "";
       }
       if (id === "pressure" && m.value !== null) {
-        level = ["Low", "Normal", "High"][m.bands.findIndex(([, hi]) => hi === null || m.value < hi)];
+        // Not an air quality level: colour it by the band, like the scale.
+        const b = m.bands.findIndex(([, hi]) => hi === null || m.value < hi);
+        level = ["Low", "Normal", "High"][b];
+        c = color(m.bands[b][2]);
       }
       return `<div class="card metric"${c ? ` style="--c:${c}"` : ""}>` +
         `<div class="name">${esc(m.name)}</div>` +
