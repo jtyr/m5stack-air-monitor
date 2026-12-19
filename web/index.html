@@ -378,6 +378,19 @@
       const bot = y(Math.max(blo === null ? lo : blo, lo));
       if (bot > top) bands += `<rect x="0" y="${top}" width="${W}" height="${bot - top}" fill="${dim(l)}"/>`;
     }
+    // A faint line every two hours, a stronger one at midnight. The newest
+    // value is at the right edge, i.e. now.
+    let grid = "";
+    const span = (h.step || 600) * 1000 * (n - 1), now = Date.now();
+    const t = new Date(now);
+    t.setMinutes(0, 0, 0);
+    if (t.getHours() % 2) t.setHours(t.getHours() - 1);
+    for (; now - t < span; t.setHours(t.getHours() - 2)) {
+      const gx = (W * (1 - (now - t) / span)).toFixed(2);
+      const a = t.getHours() === 0 ? 0.3 : 0.12;
+      grid += `<line x1="${gx}" x2="${gx}" y1="0" y2="${H}" stroke="rgba(255,255,255,${a})" ` +
+        `stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+    }
     let path = "", pen = false;
     vals.forEach((v, i) => {
       if (v === null) { pen = false; return; }
@@ -385,7 +398,7 @@
       pen = true;
     });
     const d = id === "temp" ? 1 : 0;
-    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${bands}` +
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${bands}${grid}` +
       `<path d="${path}" fill="none" stroke="${bandList.length ? "var(--text)" : "var(--blue)"}" ` +
       `stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>` +
       `<div class="range"><span>24 h</span><span>${fmt(Math.min(...nums), d)} – ${fmt(Math.max(...nums), d)}</span></div>`;
