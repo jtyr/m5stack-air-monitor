@@ -9,9 +9,18 @@ static void drawTile(Canvas& c, int x, int y, int tw, int th, Metric m, bool wor
   const State& s = g_state;
   float v = metricValue(s, m);
   Level l = levelFor(m, v);
-  uint8_t color = m == Metric::Pressure ? col::Text : levelColor(l);
-  if (m == Metric::IAQ && !s.iaqReliable()) color = col::Muted;
-  if (isnan(v)) color = col::Muted;
+  if (m == Metric::Pressure) {
+    // Not an air quality level: colour it by the band, like the web page.
+    const Band* b;
+    int n = bandsFor(m, &b);
+    for (int i = 0; i < n; i++) {
+      if (i == n - 1 || v < b[i].hi) {
+        l = b[i].level;
+        break;
+      }
+    }
+  }
+  uint8_t color = isnan(v) ? col::Muted : levelColor(l);
 
   w::tile(c, x, y, tw, th, worst ? levelColor(worstLevel) : 0);
   txt::draw(c, x + 8, y + 15, metricName(m), txt::S, col::Muted);

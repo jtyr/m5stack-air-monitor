@@ -30,7 +30,7 @@ void drawGasClimate(Canvas& c, uint32_t now) {
   w::tile(c, x, y, tw, th);
   txt::draw(c, x + 8, y + 15, "Gas IAQ · BME688", txt::S, col::Muted);
   w::fmt(num, sizeof(num), "%.0f", s.iaq);
-  w::value(c, x + 8, y + 42, num, txt::XL, ok ? levelColor(li) : col::Muted, iaqWord(s.iaq));
+  w::value(c, x + 8, y + 42, num, txt::XL, isnan(s.iaq) ? col::Muted : levelColor(li), iaqWord(s.iaq));
   int acc = s.iaqAccuracy < 0 ? 0 : s.iaqAccuracy;
   for (int i = 0; i < 3; i++) {
     c.fillCircle(x + 12 + i * 10, y + 54, 3, i < acc ? col::Blue : col::Grid);
