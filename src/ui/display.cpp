@@ -90,6 +90,12 @@ void wake() {
   dirty = true;
 }
 
+bool isAsleep() { return asleep; }
+
+// Milliseconds from t to now. 0 if t is newer, as when wake() ran from a web
+// request after the loop took its time stamp.
+static uint32_t since(uint32_t now, uint32_t t) { return (int32_t)(now - t) > 0 ? now - t : 0; }
+
 static void sleep() {
   asleep = true;
   M5.Display.sleep();
@@ -118,7 +124,7 @@ void loop(uint32_t now) {
   uint16_t timeout = g_settings.screenOffSeconds();
   bool keepOn = g_state.portalActive || g_state.otaActive;
   if (keepOn && asleep) wake();
-  if (!asleep && timeout && !keepOn && now - lastInput >= timeout * 1000UL) sleep();
+  if (!asleep && timeout && !keepOn && since(now, lastInput) >= timeout * 1000UL) sleep();
   if (asleep) return;
   ui::Button pressed;
   bool any = true;
@@ -144,8 +150,8 @@ void loop(uint32_t now) {
   }
 
   uint16_t cycle = g_settings.autoCycleSeconds();
-  if (cycle && ui::g_view.page != ui::Page::Settings && now - lastInput > CYCLE_PAUSE_MS &&
-      now - lastCycle >= cycle * 1000UL) {
+  if (cycle && ui::g_view.page != ui::Page::Settings && since(now, lastInput) > CYCLE_PAUSE_MS &&
+      since(now, lastCycle) >= cycle * 1000UL) {
     lastCycle = now;
     ui::nextPage();
     dirty = true;

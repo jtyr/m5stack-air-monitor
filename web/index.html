@@ -137,6 +137,8 @@
     height: 34px;
   }
   .icon:hover { background: var(--line); color: var(--text); }
+  #wake.on { color: var(--text); }
+  #wake:not(.on) .on-only, #wake.on .off-only { display: none; }
   .icon svg { width: 22px; height: 22px; display: block; margin: auto; }
   .right { display: flex; align-items: center; gap: 10px; }
   dialog {
@@ -233,6 +235,14 @@
     <h1>Air Monitor</h1>
     <div class="right">
       <span class="status" id="status"><span class="dot"></span>connecting…</span>
+      <button class="icon" id="wake" aria-label="Wake the screen" title="Wake the screen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="12" rx="2"/>
+          <path d="M8 20h8M12 16v4"/>
+          <path class="on-only" d="M7 8.5h6M7 11.5h10"/>
+          <path class="off-only" d="M4 3l16 16"/>
+        </svg>
+      </button>
       <button class="icon" id="openSettings" aria-label="Settings" title="Settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="3"/>
@@ -482,6 +492,7 @@
       ["Free memory", `${Math.round(s.heap / 1024)} kB`]
     ]));
     $("version").textContent = `Firmware ${s.version}`;
+    screenState(s.screenOn);
   }
 
   function setStatus() {
@@ -503,6 +514,19 @@
     } catch (e) {}
     setStatus();
   }
+
+  function screenState(on) {
+    const b = $("wake");
+    b.classList.toggle("on", !!on);
+    b.title = on ? "The screen is on (press to keep it on longer)" : "Wake the screen";
+  }
+
+  $("wake").addEventListener("click", async () => {
+    try {
+      const r = await fetch("/api/screen/wake", { method: "POST" });
+      if (r.ok) screenState((await r.json()).screenOn);
+    } catch (e) {}
+  });
 
   async function pollHistory() {
     try {

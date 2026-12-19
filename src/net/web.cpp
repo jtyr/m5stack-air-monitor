@@ -9,6 +9,7 @@
 #include "../model/levels.h"
 #include "../model/state.h"
 #include "../settings.h"
+#include "../ui/display.h"
 #include "../ui/view.h"
 #include "net.h"
 
@@ -213,6 +214,7 @@ static void handleState() {
   j.end('}');
   j.field("scrapeAge", ageSeconds(now, s.lastScrapeMs), 0);
   j.field("heap", (float)ESP.getFreeHeap(), 0);
+  j.field("screenOn", !display::isAsleep());
   j.end('}');
 
   server->sendHeader("Cache-Control", "no-store");
@@ -292,6 +294,13 @@ static bool itemArg(SettingItem& item) {
 
 static void handleSettings() { sendSettings(nullptr); }
 
+// Turns the screen on like a button press, restarting the screen-off timeout.
+static void handleWake() {
+  display::wake();
+  server->sendHeader("Cache-Control", "no-store");
+  server->send(200, "application/json", "{\"screenOn\":true}");
+}
+
 // item=<index>&dir=<-1|1> moves a value one step, like the buttons do.
 static void handleAdjust() {
   SettingItem item;
@@ -336,6 +345,7 @@ void begin(WebServer& srv) {
   server->on("/api/settings", HTTP_GET, handleSettings);
   server->on("/api/settings", HTTP_POST, handleAdjust);
   server->on("/api/settings/action", HTTP_POST, handleAction);
+  server->on("/api/screen/wake", HTTP_POST, handleWake);
 }
 
 }  // namespace web
