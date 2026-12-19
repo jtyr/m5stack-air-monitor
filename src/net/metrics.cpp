@@ -1,6 +1,7 @@
 // HTTP server: Prometheus text exposition on /metrics and the dashboard.
 #include <Arduino.h>
 #include <WebServer.h>
+#include <esp_system.h>
 #include <math.h>
 
 #include "../config.h"
@@ -10,6 +11,22 @@
 namespace metrics {
 
 static WebServer* server = nullptr;
+
+const char* resetReason() {
+  switch (esp_reset_reason()) {
+    case ESP_RST_POWERON: return "power-on";
+    case ESP_RST_EXT: return "external";
+    case ESP_RST_SW: return "software";
+    case ESP_RST_PANIC: return "panic";
+    case ESP_RST_INT_WDT: return "interrupt-watchdog";
+    case ESP_RST_TASK_WDT: return "task-watchdog";
+    case ESP_RST_WDT: return "watchdog";
+    case ESP_RST_DEEPSLEEP: return "deep-sleep";
+    case ESP_RST_BROWNOUT: return "brownout";
+    case ESP_RST_SDIO: return "sdio";
+    default: return "unknown";
+  }
+}
 
 static void header(String& out, const char* name, const char* type, const char* help) {
   out += "# HELP ";
@@ -110,6 +127,9 @@ static void handleMetrics() {
   header(out, "airmon_build_info", "gauge", "Firmware version.");
   snprintf(lbl, sizeof(lbl), "version=\"%s\"", FW_VERSION);
   sample(out, "airmon_build_info", lbl, 1, 0);
+  header(out, "airmon_reset_info", "gauge", "Why the device last started.");
+  snprintf(lbl, sizeof(lbl), "reason=\"%s\"", resetReason());
+  sample(out, "airmon_reset_info", lbl, 1, 0);
 
   server->send(200, "text/plain; version=0.0.4; charset=utf-8", out);
   g_state.lastScrapeMs = millis();

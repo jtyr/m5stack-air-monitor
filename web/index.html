@@ -447,7 +447,7 @@
     ]).concat([
       ["WiFi", `${esc(s.wifi.ssid)} · ${s.wifi.rssi} dBm`],
       ["IP address", esc(s.wifi.ip)],
-      ["Uptime", duration(s.uptime)],
+      ["Uptime", `${duration(s.uptime)} <span class="muted">· ${esc(s.resetReason)}</span>`],
       ["Last scrape", s.scrapeAge === null ? "never" : `${duration(s.scrapeAge)} ago`],
       ["Free memory", `${Math.round(s.heap / 1024)} kB`]
     ]));

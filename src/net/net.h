@@ -12,6 +12,8 @@ void startPortal();
 }  // namespace net
 
 namespace metrics {
+// Why the device last started, e.g. "power-on", "panic" or "task-watchdog".
+const char* resetReason();
 void begin();
 void stop();
 void loop();

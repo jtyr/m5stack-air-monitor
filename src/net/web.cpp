@@ -127,6 +127,7 @@ static void handleState() {
   j.field("version", FW_VERSION);
   j.field("host", s.host);
   j.field("uptime", now / 1000.0f, 0);
+  j.field("resetReason", metrics::resetReason());
 
   Assessment a = assess(s);
   j.key("overall");
