@@ -24,6 +24,8 @@ void settingsLoad(Settings& s) {
   s.co2Asc = p.getBool("asc", d.co2Asc);
   s.pmMode = p.getUChar("pmmode", d.pmMode);
   s.co2Alert = p.getUChar("alert", d.co2Alert);
+  s.metricsOn = p.getBool("metrics", d.metricsOn);
+  s.webOn = p.getBool("web", d.webOn);
   p.end();
   if (s.brightness < 10 || s.brightness > 100) s.brightness = d.brightness;
   if (s.altitude > 3000) s.altitude = d.altitude;
@@ -46,6 +48,8 @@ void settingsSave(const Settings& s) {
   p.putBool("asc", s.co2Asc);
   p.putUChar("pmmode", s.pmMode);
   p.putUChar("alert", s.co2Alert);
+  p.putBool("metrics", s.metricsOn);
+  p.putBool("web", s.webOn);
   p.end();
 }
 

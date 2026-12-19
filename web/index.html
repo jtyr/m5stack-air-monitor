@@ -576,6 +576,9 @@
       b.disabled = true;
       settings("/api/settings/action", { item: b.dataset.act });
     } else {
+      const row = b.closest("tr");
+      if (row.firstChild.textContent === "Web dashboard" && row.querySelector(".val").textContent === "On" &&
+          !confirm("This turns off this page. It can only be turned on again with the buttons of the device. Continue?")) return;
       settings("/api/settings", { item: b.dataset.id, dir: b.dataset.dir });
     }
   });

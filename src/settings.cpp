@@ -52,6 +52,8 @@ const char* settingLabel(SettingItem item) {
     case SettingItem::Co2Calibrate: return "Calibrate CO₂ to 420 ppm";
     case SettingItem::PmMode: return "PM sensor mode";
     case SettingItem::Co2Alert: return "CO₂ alert beep";
+    case SettingItem::Metrics: return "Prometheus metrics";
+    case SettingItem::WebDashboard: return "Web dashboard";
     case SettingItem::WifiSetup: return "WiFi setup";
     case SettingItem::Restart: return "Restart";
     default: return "?";
@@ -109,6 +111,12 @@ void settingValue(const Settings& s, SettingItem item, char* buf, size_t len) {
     case SettingItem::PmMode:
       snprintf(buf, len, "%s", s.pmMode ? "Periodic" : "Continuous");
       break;
+    case SettingItem::Metrics:
+      snprintf(buf, len, "%s", s.metricsOn ? "On" : "Off");
+      break;
+    case SettingItem::WebDashboard:
+      snprintf(buf, len, "%s", s.webOn ? "On" : "Off");
+      break;
     case SettingItem::Co2Alert:
       if (s.co2AlertPpm()) {
         snprintf(buf, len, "> %u ppm", s.co2AlertPpm());
@@ -144,6 +152,8 @@ bool settingAdjust(Settings& s, SettingItem item, int dir) {
     case SettingItem::Altitude: return step(s.altitude, dir, 0, 3000, 10, false);
     case SettingItem::Co2Asc: s.co2Asc = !s.co2Asc; return true;
     case SettingItem::PmMode: s.pmMode = !s.pmMode; return true;
+    case SettingItem::Metrics: s.metricsOn = !s.metricsOn; return true;
+    case SettingItem::WebDashboard: s.webOn = !s.webOn; return true;
     case SettingItem::Co2Alert: return step(s.co2Alert, dir, 0, kAlertCount - 1, 1, true);
     default: return false;
   }

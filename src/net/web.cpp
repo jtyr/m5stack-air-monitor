@@ -310,7 +310,7 @@ static void handleAdjust() {
     if (ui::g_hooks.settingChanged) ui::g_hooks.settingChanged(item);
     settingsSave(g_settings);
   }
-  sendSettings(nullptr);
+  sendSettings(g_settings.webOn ? nullptr : "Disabled. Turn it on again on the device.");
 }
 
 static void handleAction() {
@@ -339,13 +339,23 @@ void loop() {
 
 void begin(WebServer& srv) {
   server = &srv;
-  server->on("/", HTTP_GET, handleIndex);
-  server->on("/api/state", HTTP_GET, handleState);
-  server->on("/api/history", HTTP_GET, handleHistory);
-  server->on("/api/settings", HTTP_GET, handleSettings);
-  server->on("/api/settings", HTTP_POST, handleAdjust);
-  server->on("/api/settings/action", HTTP_POST, handleAction);
-  server->on("/api/screen/wake", HTTP_POST, handleWake);
+  // Every route answers 404 while the dashboard is disabled in the settings.
+  auto on = [](const char* path, HTTPMethod method, void (*handler)()) {
+    server->on(path, method, [handler] {
+      if (g_settings.webOn) {
+        handler();
+      } else {
+        server->send(404, "text/plain", "The web dashboard is disabled in the settings\n");
+      }
+    });
+  };
+  on("/", HTTP_GET, handleIndex);
+  on("/api/state", HTTP_GET, handleState);
+  on("/api/history", HTTP_GET, handleHistory);
+  on("/api/settings", HTTP_GET, handleSettings);
+  on("/api/settings", HTTP_POST, handleAdjust);
+  on("/api/settings/action", HTTP_POST, handleAction);
+  on("/api/screen/wake", HTTP_POST, handleWake);
 }
 
 }  // namespace web

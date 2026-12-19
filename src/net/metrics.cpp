@@ -6,6 +6,7 @@
 
 #include "../config.h"
 #include "../model/state.h"
+#include "../settings.h"
 #include "net.h"
 
 namespace metrics {
@@ -60,6 +61,10 @@ static bool sensorUp(SensorId id) {
 }
 
 static void handleMetrics() {
+  if (!g_settings.metricsOn) {
+    server->send(404, "text/plain", "The metrics are disabled in the settings\n");
+    return;
+  }
   const State& s = g_state;
   String out;
   out.reserve(4096);

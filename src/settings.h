@@ -18,6 +18,8 @@ struct Settings {
   bool co2Asc = true;            // SCD41 automatic self-calibration
   uint8_t pmMode = 0;            // 0 = continuous, 1 = periodic
   uint8_t co2Alert = 0;          // index into the alert thresholds, 0 = off
+  bool metricsOn = true;         // Prometheus endpoint on /metrics
+  bool webOn = true;             // web dashboard and its API
 
   // Night window in hours, or false when night dimming is off.
   bool nightWindow(uint8_t& startHour, uint8_t& endHour) const;
@@ -45,6 +47,8 @@ enum class SettingItem : uint8_t {
   Co2Calibrate,
   PmMode,
   Co2Alert,
+  Metrics,
+  WebDashboard,
   WifiSetup,
   Restart,
   COUNT
