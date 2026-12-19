@@ -92,7 +92,7 @@ static void sampleData() {
   memcpy(s.particles, counts, sizeof(counts));
   s.co2 = 1120;
   s.tempScd = 22.4;
-  s.humScd = 34;
+  s.humScd = 38;
   s.tempBme = 22.1;
   s.humBme = 35;
   s.pressurePa = 101320;
@@ -100,8 +100,8 @@ static void sampleData() {
   s.iaqAccuracy = 2;
   s.eco2 = 690;
   s.voc = 0.9;
-  s.tempSht = 27.8;
-  s.humSht = 26;
+  s.tempSht = 22.6;
+  s.humSht = 34;
   for (auto& si : s.sensors) si.health = Health::Ok;
   s.sensor(SensorId::BME688).health = Health::Calibrating;
   s.wifiConnected = true;
@@ -172,7 +172,7 @@ int main(int argc, char** argv) {
 
   sampleData();
   g_state.co2 = 640;
-  g_state.humScd = 45;
+  g_state.humSht = 45;
   ui::render(c, g_now);
   writePng(c, dir + "/8-good.png");
 

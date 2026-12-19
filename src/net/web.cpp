@@ -184,7 +184,8 @@ static void handleState() {
     j.field("sensor", sensorName(c.id));
     j.field("temp", c.t, 1);
     j.field("hum", c.h, 0);
-    j.field("main", c.id == s.climateSource());
+    j.field("mainTemp", c.id == s.tempSource());
+    j.field("mainHum", c.id == s.humSource());
     j.end('}');
   }
   j.end(']');

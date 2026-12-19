@@ -70,25 +70,24 @@ void drawGasClimate(Canvas& c, uint32_t now) {
   txt::draw(c, w::MX + 8, base, "Sensor", txt::S, col::Muted);
   txt::draw(c, cTemp, base, "Temp", txt::S, col::Muted, txt::Right);
   txt::draw(c, cHum, base, "Hum.", txt::S, col::Muted, txt::Right);
-  txt::draw(c, cRole, base, "Role", txt::S, col::Muted, txt::Right);
+  txt::draw(c, cRole, base, "Main", txt::S, col::Muted, txt::Right);
 
-  SensorId main = s.climateSource();
+  SensorId mainT = s.tempSource(), mainH = s.humSource();
   struct Row {
     SensorId id;
     float t, h;
-    const char* role;
   } rows[] = {
-      {SensorId::SCD41, s.tempScd, s.humScd, "backup"},
-      {SensorId::BME688, s.tempBme, s.humBme, "backup"},
-      {SensorId::SHT30, s.tempSht, s.humSht, "inside"},
+      {SensorId::SCD41, s.tempScd, s.humScd},
+      {SensorId::BME688, s.tempBme, s.humBme},
+      {SensorId::SHT30, s.tempSht, s.humSht},
   };
   for (int i = 0; i < 3; i++) {
     const Row& r = rows[i];
     int ry = ty + rh * (i + 1);
     c.drawFastHLine(w::MX + 6, ry, w::CW - 12, col::Line);
     int b = ry + 15;
-    bool isMain = r.id == main;
-    bool colored = r.id != SensorId::SHT30 || isMain;
+    bool isT = r.id == mainT, isH = r.id == mainH;
+    const char* role = isT && isH ? "both" : isT ? "temp" : isH ? "hum." : "";
     txt::draw(c, w::MX + 8, b, sensorName(r.id), txt::MB, col::Text);
     char t[12], h[12];
     if (isnan(r.t)) {
@@ -101,9 +100,9 @@ void drawGasClimate(Canvas& c, uint32_t now) {
     } else {
       snprintf(h, sizeof(h), "%.0f%%", r.h);
     }
-    txt::draw(c, cTemp, b, t, txt::MB, colored ? levelColor(levelTemp(r.t)) : col::Muted, txt::Right);
-    txt::draw(c, cHum, b, h, txt::MB, colored ? levelColor(levelHum(r.h)) : col::Muted, txt::Right);
-    txt::draw(c, cRole, b, isMain ? "main" : r.role, txt::S, isMain ? col::Text : col::Muted, txt::Right);
+    txt::draw(c, cTemp, b, t, txt::MB, isT ? levelColor(levelTemp(r.t)) : col::Muted, txt::Right);
+    txt::draw(c, cHum, b, h, txt::MB, isH ? levelColor(levelHum(r.h)) : col::Muted, txt::Right);
+    txt::draw(c, cRole, b, role, txt::S, col::Text, txt::Right);
   }
 
   w::bottomBar(c, "‹ Prev", "Hold: Settings", "Next ›", false);

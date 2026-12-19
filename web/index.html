@@ -191,6 +191,9 @@
   }
   th:first-child { text-align: left; }
   td + td { text-align: right; padding-left: 12px; }
+  .star { display: inline-block; width: 1.2em; text-align: right; }
+  #climate th + th { padding-right: 1.2em; }
+  .star.off { visibility: hidden; }
   .settings td { padding: 4px 0; }
   .settings td:first-child { white-space: normal; }
   .settings td + td { text-align: right; }
@@ -436,9 +439,11 @@
       ["Pressure (sea level)", `${fmt(s.metrics.pressure.value)} hPa`]
     ]);
 
+    const star = on => `<span class="star${on ? "" : " off"}">★</span>`;
     $("climate").innerHTML = "<tr><th>Sensor</th><th>Temperature</th><th>Humidity</th></tr>" +
-      s.climate.map(c => `<tr><td class="muted">${esc(c.sensor)}${c.main ? " ★" : ""}</td>` +
-        `<td>${fmt(c.temp, 1)} °C</td><td>${fmt(c.hum)} %</td></tr>`).join("");
+      s.climate.map(c => `<tr><td class="muted">${esc(c.sensor)}</td>` +
+        `<td>${fmt(c.temp, 1)} °C${star(c.mainTemp)}</td>` +
+        `<td>${fmt(c.hum)} %${star(c.mainHum)}</td></tr>`).join("");
 
     rows($("device"), s.sensors.map(x => [
       esc(x.name),

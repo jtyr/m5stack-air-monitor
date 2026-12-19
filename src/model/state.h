@@ -68,10 +68,12 @@ struct State {
   SensorInfo& sensor(SensorId id) { return sensors[(int)id]; }
   const SensorInfo& sensor(SensorId id) const { return sensors[(int)id]; }
 
-  // Main temperature and humidity: SCD41, then BME688, then SHT30.
+  // Main temperature: SCD41, then BME688, then SHT30. Main humidity: SHT30
+  // (the most accurate one), then BME688, then SCD41.
   float temperature() const;
   float humidity() const;
-  SensorId climateSource() const;
+  SensorId tempSource() const;
+  SensorId humSource() const;
 
   float pressureHpa() const { return isnan(pressurePa) ? NAN : pressurePa / 100.0f; }
   // Pressure reduced to sea level with the altitude from the settings, as in
