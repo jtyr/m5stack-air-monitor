@@ -12,6 +12,8 @@ void loop(uint32_t now);
 void requestRedraw();
 // Turns the screen back on and restarts the screen-off timeout.
 void wake();
+// Turns the screen off until a button press or wake().
+void sleep();
 // True while the screen is off after the timeout.
 bool isAsleep();
 void applyBrightness();

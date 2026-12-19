@@ -294,11 +294,16 @@ static bool itemArg(SettingItem& item) {
 
 static void handleSettings() { sendSettings(nullptr); }
 
-// Turns the screen on like a button press, restarting the screen-off timeout.
-static void handleWake() {
-  display::wake();
+// on=1 turns the screen on like a button press (restarting the screen-off
+// timeout), on=0 turns it off.
+static void handleScreen() {
+  if (server->arg("on") == "0") {
+    display::sleep();
+  } else {
+    display::wake();
+  }
   server->sendHeader("Cache-Control", "no-store");
-  server->send(200, "application/json", "{\"screenOn\":true}");
+  server->send(200, "application/json", display::isAsleep() ? "{\"screenOn\":false}" : "{\"screenOn\":true}");
 }
 
 // item=<index>&dir=<-1|1> moves a value one step, like the buttons do.
@@ -355,7 +360,7 @@ void begin(WebServer& srv) {
   on("/api/settings", HTTP_GET, handleSettings);
   on("/api/settings", HTTP_POST, handleAdjust);
   on("/api/settings/action", HTTP_POST, handleAction);
-  on("/api/screen/wake", HTTP_POST, handleWake);
+  on("/api/screen", HTTP_POST, handleScreen);
 }
 
 }  // namespace web

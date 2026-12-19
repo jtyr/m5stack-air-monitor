@@ -96,7 +96,7 @@ bool isAsleep() { return asleep; }
 // request after the loop took its time stamp.
 static uint32_t since(uint32_t now, uint32_t t) { return (int32_t)(now - t) > 0 ? now - t : 0; }
 
-static void sleep() {
+void sleep() {
   asleep = true;
   M5.Display.sleep();
 }

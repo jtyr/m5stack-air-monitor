@@ -137,8 +137,8 @@
     height: 34px;
   }
   .icon:hover { background: var(--line); color: var(--text); }
-  #wake.on { color: var(--text); }
-  #wake:not(.on) .on-only, #wake.on .off-only { display: none; }
+  #screen.on { color: var(--text); }
+  #screen:not(.on) .on-only, #screen.on .off-only { display: none; }
   .icon svg { width: 22px; height: 22px; display: block; margin: auto; }
   .right { display: flex; align-items: center; gap: 10px; }
   dialog {
@@ -235,7 +235,7 @@
     <h1>Air Monitor</h1>
     <div class="right">
       <span class="status" id="status"><span class="dot"></span>connecting…</span>
-      <button class="icon" id="wake" aria-label="Wake the screen" title="Wake the screen">
+      <button class="icon" id="screen" aria-label="Turn the screen on" title="Turn the screen on">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="4" width="18" height="12" rx="2"/>
           <path d="M8 20h8M12 16v4"/>
@@ -516,14 +516,16 @@
   }
 
   function screenState(on) {
-    const b = $("wake");
+    const b = $("screen");
     b.classList.toggle("on", !!on);
-    b.title = on ? "The screen is on (press to keep it on longer)" : "Wake the screen";
+    b.title = on ? "The screen is on (press to turn it off)" : "The screen is off (press to turn it on)";
+    b.setAttribute("aria-label", on ? "Turn the screen off" : "Turn the screen on");
   }
 
-  $("wake").addEventListener("click", async () => {
+  $("screen").addEventListener("click", async () => {
+    const on = !$("screen").classList.contains("on");
     try {
-      const r = await fetch("/api/screen/wake", { method: "POST" });
+      const r = await fetch("/api/screen", { method: "POST", body: new URLSearchParams({ on: on ? 1 : 0 }) });
       if (r.ok) screenState((await r.json()).screenOn);
     } catch (e) {}
   });
