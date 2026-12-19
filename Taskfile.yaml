@@ -1,0 +1,79 @@
+version: "3"
+
+dotenv:
+  - .env
+
+vars:
+  ENV: core-basic
+  VERSION:
+    sh: git describe --tags --always --dirty
+  PORT: '{{ .PORT | default "/dev/ttyACM0" }}'
+  HOST: '{{ .HOST | default "air-monitor.local" }}'
+
+tasks:
+  default:
+    desc: List the tasks
+    silent: true
+    cmds:
+      - task --list
+
+  setup:
+    desc: Install the Git hooks
+    cmds:
+      - pre-commit install --install-hooks
+
+  build:
+    desc: Compile the firmware
+    env:
+      PLATFORMIO_BUILD_FLAGS: -DFW_VERSION=\"{{ .VERSION }}\"
+    cmds:
+      - pio run --environment {{ .ENV }}
+
+  upload:
+    desc: Flash the firmware over USB
+    env:
+      PLATFORMIO_BUILD_FLAGS: -DFW_VERSION=\"{{ .VERSION }}\"
+    cmds:
+      - pio run --environment {{ .ENV }} --target upload --upload-port {{ .PORT }}
+
+  upload:log:
+    desc: Flash the firmware over USB and open the serial log
+    cmds:
+      - task: upload
+      - task: monitor
+
+  upload:ota:
+    desc: Upload the firmware over WiFi (needs secrets.ini)
+    env:
+      PLATFORMIO_BUILD_FLAGS: -DFW_VERSION=\"{{ .VERSION }}\"
+    cmds:
+      - pio run --environment ota --target upload --upload-port {{ .HOST }}
+
+  monitor:
+    desc: Open the serial log
+    cmds:
+      - pio device monitor --baud 115200 --port {{ .PORT }} --filter esp32_exception_decoder
+
+  sim:
+    desc: Render all screens with sample data into PNG files (needs SDL2)
+    vars:
+      OUT: '{{ .OUT | default "docs/screenshots" }}'
+    cmds:
+      - pio run --environment sim
+      - mkdir --parents {{ .OUT }}
+      - .pio/build/sim/program {{ .OUT }}
+
+  metrics:
+    desc: Fetch the Prometheus metrics from the device
+    cmds:
+      - curl --fail --silent --show-error http://{{ .HOST }}/metrics
+
+  lint:
+    desc: Run the pre-commit checks on all files
+    cmds:
+      - pre-commit run --all-files
+
+  clean:
+    desc: Remove build output
+    cmds:
+      - pio run --target clean

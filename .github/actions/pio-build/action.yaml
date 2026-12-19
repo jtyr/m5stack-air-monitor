@@ -1,0 +1,43 @@
+name: PlatformIO build
+description: Install PlatformIO (with caching) and build one environment.
+
+inputs:
+  env:
+    description: PlatformIO environment to build.
+    required: true
+  version:
+    description: Firmware version embedded into the build.
+    required: false
+    default: dev
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: "3.13"
+
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.platformio
+          ~/.cache/pip
+        key: pio-${{ inputs.env }}-${{ hashFiles('platformio.ini') }}
+        restore-keys: |
+          pio-${{ inputs.env }}-
+
+    - name: Install PlatformIO
+      shell: bash
+      run: pip install --upgrade platformio
+
+    - name: Install SDL2
+      if: inputs.env == 'sim'
+      shell: bash
+      run: sudo apt-get update --quiet && sudo apt-get install --yes --quiet libsdl2-dev zlib1g-dev
+
+    - name: Build
+      shell: bash
+      env:
+        PIO_ENV: ${{ inputs.env }}
+        PLATFORMIO_BUILD_FLAGS: -DFW_VERSION=\"${{ inputs.version }}\"
+      run: pio run --environment "$PIO_ENV"
