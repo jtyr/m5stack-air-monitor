@@ -408,7 +408,6 @@
       let c = m.level ? color(m.level) : "";
       if (id === "iaq" && calibrating && m.value !== null) {
         level = `calibrating (${fmt(s.gas.accuracy)}/3)`;
-        c = "";
       }
       if (id === "pressure" && m.value !== null) {
         // Not an air quality level: colour it by the band, like the scale.
@@ -435,7 +434,7 @@
     ).join("") + `<div class="muted">particles per 0.1 L</div>`;
 
     rows($("gas"), [
-      ["IAQ", `${fmt(s.metrics.iaq.value)} ${esc(s.gas.word)}`, calibrating ? "" : color(s.metrics.iaq.level)],
+      ["IAQ", `${fmt(s.metrics.iaq.value)} ${esc(s.gas.word)}`, color(s.metrics.iaq.level)],
       ["Calibration", s.gas.accuracy === null ? "--" : `${s.gas.accuracy}/3${calibrating ? " (learning)" : ""}`],
       ["eCO₂ (estimate)", `${fmt(s.gas.eco2)} ppm`],
       ["Breath VOC", `${fmt(s.gas.voc, 2)} ppm`],
