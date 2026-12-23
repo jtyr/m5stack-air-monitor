@@ -68,7 +68,9 @@ task lint         # run the pre-commit checks
 
 The first flash must be done over USB, as it writes the 16 MB partition table.
 The serial port and the device host name can be set by `PORT` and `HOST` in the
-`.env` file.
+`.env` file. The device connects back to the computer during the upload over
+WiFi, on a random port. Set `OTA_PORT` to a port that is open in the firewall
+to use a fixed one.
 
 Commit messages follow [Conventional
 Commits](https://www.conventionalcommits.org). A merge to `main` creates a

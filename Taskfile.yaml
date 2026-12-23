@@ -9,6 +9,7 @@ vars:
     sh: git describe --tags --always --dirty
   PORT: '{{ .PORT | default "/dev/ttyACM0" }}'
   HOST: '{{ .HOST | default "air-monitor.local" }}'
+  OTA_PORT: '{{ .OTA_PORT | default "" }}'
 
 tasks:
   default:
@@ -46,6 +47,7 @@ tasks:
     desc: Upload the firmware over WiFi (needs secrets.ini)
     env:
       PLATFORMIO_BUILD_FLAGS: -DFW_VERSION=\"{{ .VERSION }}\"
+      PLATFORMIO_UPLOAD_FLAGS: "{{ if .OTA_PORT }}--host_port={{ .OTA_PORT }}{{ end }}"
     cmds:
       - pio run --environment ota --target upload --upload-port {{ .HOST }}
 
